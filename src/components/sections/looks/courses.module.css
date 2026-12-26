@@ -1,0 +1,39 @@
+/* The outlined year of a card, a year's block or a table's line turns solid while the
+   thing it belongs to is pointed at or holds the keyboard, as it does in the built index. */
+.lit:hover :global(.year-outline),
+.lit:focus-within :global(.year-outline) {
+  color: var(--fg);
+  -webkit-text-stroke-color: transparent;
+}
+
+/* "Shelf": the rail moves sideways with no scrollbar drawn; the arrows and a swipe move it. */
+.rail {
+  scrollbar-width: none;
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+
+/* "Table": a line of the table answers the pointer the way a line of the index does. */
+.line {
+  position: relative;
+}
+.line::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.line:hover::after {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line::after {
+    transition: none;
+  }
+}

@@ -1,0 +1,90 @@
+/* What the other looks of Testimonials need that class names alone cannot say. */
+
+/* "Lines": an accent line is drawn along the bottom of the line pointed at, and its words
+   nudge aside, the same as a line of the courses index. */
+.line {
+  position: relative;
+}
+.line::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.line:hover::after {
+  transform: none;
+}
+.lineText {
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.line:hover .lineText {
+  transform: translateX(0.5rem);
+}
+
+/* A row that scrolls sideways with no bar of its own. */
+.bare,
+.rail {
+  scrollbar-width: none;
+}
+.bare::-webkit-scrollbar,
+.rail::-webkit-scrollbar {
+  display: none;
+}
+/* The ends of the rail fade where there is more to come. */
+.rail {
+  mask-image: linear-gradient(
+    to right,
+    rgb(0 0 0 / var(--fade-start, 1)),
+    #000 2.5rem,
+    #000 calc(100% - 4rem),
+    rgb(0 0 0 / var(--fade-end, 1))
+  );
+}
+
+/* "One voice": the line over the person speaking fills while their turn lasts. When it is
+   full the next takes over (the look listens for the end of this animation). */
+@keyframes turn {
+  from {
+    transform: scaleX(0);
+  }
+}
+.turn {
+  transform-origin: left;
+  animation: turn 9s linear;
+}
+[data-run="false"] .turn {
+  animation-play-state: paused;
+}
+
+/* A voice's words: every one sits in the same place, and only the one speaking shows. */
+.voice {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(0.5rem);
+  transition:
+    opacity 0.5s,
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s 0.5s;
+}
+.voice[data-on="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0.12s, 0.12s, 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line::after,
+  .lineText,
+  .voice {
+    transition: none;
+  }
+  /* With motion turned down nothing moves on by itself: the tabs still pick a voice. */
+  .turn {
+    animation: none;
+  }
+}

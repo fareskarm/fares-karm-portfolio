@@ -1,0 +1,323 @@
+/* The "page not found" page (src/notfound). One box holds a scene drawn in SVG and, under
+   it, the words and the button home. Everything is in the site's own colours and fonts. */
+
+.nf {
+  position: relative;
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: 4.5rem 1.25rem 2rem;
+  background: var(--bg);
+  color: var(--fg);
+  /* A drag belongs to the scene, on a phone too. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The scene is as wide as the page allows, and never so tall that the words leave it. */
+.nf-scene {
+  position: relative;
+  z-index: 1;
+  display: block;
+  flex: none;
+  width: min(100%, 62rem, max(12rem, (100cqh - 15.5rem) * 1000 / 560));
+  aspect-ratio: 1000 / 560;
+  overflow: visible;
+  pointer-events: none;
+}
+.nf-words {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  width: min(100%, 40rem);
+  margin-top: 1.25rem;
+  text-align: center;
+}
+.nf-kicker {
+  font-family: var(--mono-font);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.nf-title {
+  margin-top: 0.6rem;
+  font-family: var(--display-font);
+  font-size: clamp(1.5rem, 1.1rem + 1.9cqw, 2.5rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.nf-line {
+  margin-top: 0.7rem;
+  max-width: 34rem;
+  color: var(--muted);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.nf-home {
+  /* Over the scene and over the dark, so it is always there to press. */
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.4rem;
+  border-radius: 999px;
+  padding: 0.85rem 1.5rem;
+  font-weight: 600;
+}
+
+/* ---- What the scenes are drawn with ---- */
+.nf-ink {
+  fill: var(--fg);
+}
+.nf-acc {
+  fill: var(--accent);
+}
+.nf-yel {
+  fill: var(--brand-yellow);
+}
+.nf-red {
+  fill: var(--brand-red);
+}
+/* What is written on a white sheet. */
+.nf-rule {
+  fill: none;
+  stroke: color-mix(in srgb, var(--brand-navy) 55%, #fff);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nf-blue {
+  fill: var(--brand-blue);
+}
+.nf-mut {
+  fill: var(--muted);
+}
+.nf-hole {
+  fill: var(--bg);
+}
+/* An eye, and what it looks with: the same in both looks, so it reads on any figure. */
+.nf-white {
+  fill: #fff;
+  stroke: var(--brand-navy);
+  stroke-width: 3;
+}
+.nf-pupil {
+  fill: var(--brand-navy);
+}
+.nf-soft {
+  fill: color-mix(in srgb, var(--fg) 12%, var(--bg));
+}
+.nf-far {
+  opacity: 0.55;
+}
+/* The horse's tack: thin lines in the colour of the page, and one rein. */
+.nf-tack {
+  fill: none;
+  stroke: color-mix(in srgb, var(--fg) 45%, var(--bg));
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+.nf-floor {
+  stroke: var(--line);
+  stroke-width: 2;
+}
+.nf-stroke {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nf-thin {
+  stroke: color-mix(in srgb, var(--fg) 45%, var(--bg));
+  stroke-width: 2;
+}
+.nf-dash {
+  stroke-dasharray: 7 9;
+}
+.nf-box {
+  fill: var(--surface);
+  stroke: var(--fg);
+  stroke-width: 4;
+}
+.nf-card {
+  fill: var(--surface);
+  stroke: var(--line);
+  stroke-width: 2;
+}
+.nf-num {
+  font-family: var(--display-font);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+/* A figure that is there but has no weight: an outline. */
+.nf-ghost {
+  fill: none;
+  stroke: color-mix(in srgb, var(--fg) 30%, var(--bg));
+  stroke-width: 2.5;
+}
+.nf-lit {
+  fill: var(--brand-yellow);
+  filter: drop-shadow(0 0 26px color-mix(in srgb, var(--brand-yellow) 70%, transparent));
+}
+.nf-mono {
+  font-family: var(--mono-font);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  fill: var(--muted);
+}
+.nf-say {
+  font-family: var(--body-font);
+  font-size: 19px;
+  font-weight: 600;
+  fill: var(--fg);
+}
+.nf-tag {
+  font-family: var(--mono-font);
+  font-size: 13px;
+  font-weight: 700;
+  fill: var(--button-text);
+}
+
+/* 1. The pulled plug */
+.nf-cable {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nf-plug {
+  fill: var(--accent);
+}
+
+/* 2. The power cut: the button is the one thing that shines in the dark. */
+[data-nf="blackout"] .nf-home {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--button) 60%, transparent),
+    0 0 34px 4px color-mix(in srgb, var(--button) 55%, transparent);
+}
+
+/* 3. The knight */
+.nf-visor {
+  stroke: var(--bg);
+  stroke-width: 16;
+  stroke-linecap: round;
+}
+
+/* 4. The worm */
+.nf-worm {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 80;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The worm that runs: thinner than the one that sleeps. */
+.nf-runner {
+  stroke-width: 42;
+}
+
+/* 5. The one that wants out */
+.nf-leg {
+  stroke: var(--fg);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+/* 7. The ball */
+.nf-ring {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 44;
+}
+
+/* 8. The lift */
+.nf-frame {
+  stroke-width: 14;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
+}
+.nf-door {
+  fill: var(--surface);
+  stroke: var(--fg);
+  stroke-width: 3;
+}
+
+/* 9. The artboard */
+.nf-dot {
+  fill: color-mix(in srgb, var(--fg) 20%, var(--bg));
+}
+.nf-board {
+  fill: var(--surface);
+  stroke: var(--line);
+  stroke-width: 2;
+}
+.nf-guide {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+.nf-marquee {
+  fill: color-mix(in srgb, var(--accent) 14%, transparent);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+/* 10. Tea */
+.nf-tea {
+  fill: var(--brand-red);
+  opacity: 0.85;
+}
+.nf-steam {
+  stroke-linecap: round;
+}
+
+/* The page itself: the box fills the screen, with the logo in its corner. */
+.nf-page {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+}
+.nf-logo {
+  position: fixed;
+  z-index: 5;
+  top: 1.25rem;
+  left: 1.25rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--fg);
+  font-weight: 700;
+}
+/* Over a scene that is dark whatever the site's look is, the logo is light. */
+.nf-page:has(.nf[data-theme="dark"]) + .nf-logo {
+  color: #fff;
+}
+
+/* On a phone the scene is drawn small, so what is written in it is written larger. */
+@container (max-width: 600px) {
+  .nf-mono {
+    font-size: 24px;
+  }
+  .nf-say {
+    font-size: 26px;
+  }
+  .nf-tag {
+    font-size: 18px;
+  }
+}

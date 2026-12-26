@@ -1,0 +1,2063 @@
+@import "tailwindcss";
+
+/* `dark:` utilities follow the site's own switch, not only the device setting. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* A screen with little height: a laptop with its bars, a phone in a browser. The pages that
+   must stay one screen (coming soon, sign-in) give up what they can do without here. A
+   narrow screen stacks everything, so it runs out of height sooner. */
+@custom-variant short {
+  @media (max-height: 760px), (max-width: 63.99rem) and (max-height: 900px) {
+    @slot;
+  }
+}
+
+:root {
+  /* The fonts and colours below are only what shows before the script runs: the real
+     values are in src/content/theme.ts, which writes them over these when the page
+     starts. The font files themselves are loaded in main.tsx. */
+  --display-font: "Rubik Variable";
+  --body-font: "Rubik Variable";
+  --mono-font: "Geist Mono Variable";
+
+  --brand-teal: #3fb6b2;
+  --brand-blue: #2f6fb3;
+  --brand-navy: #0c1d3a;
+  --brand-yellow: #f5d33a;
+  --brand-red: #e3262b;
+
+  /* Light theme */
+  --bg: #f5f6f7;
+  --surface: #e9ecf0;
+  --fg: #0a0f1a;
+  --muted: #525c6e;
+  --line: rgba(10, 15, 26, 0.12);
+  --accent: #0a6e69;
+  --button: #0a0f1a;
+  --button-text: #f5f6f7;
+  --button-hover: #0a0f1a;
+  --button-hover-text: #f5f6f7;
+  color-scheme: light;
+
+  /* Glass. What the slab is tinted with and how much of it there is (a card, then a
+     floating piece of liquid glass); the light caught
+     along its top and left edge; the shade along its bottom and right edge; the sheen
+     across its face; the shadow it throws. Then how strong the colour glows behind the
+     page are, and how strongly the effect behind the page is drawn. */
+  --glass-tint: #ffffff;
+  --glass-fill: 46%;
+  --liquid-fill: 38%;
+  --glass-edge: rgba(255, 255, 255, 1);
+  --glass-shade: rgba(10, 15, 26, 0.1);
+  --glass-sheen: rgba(255, 255, 255, 0.6);
+  --glass-shadow: 0 1px 2px rgba(10, 15, 26, 0.05), 0 20px 44px -22px rgba(10, 15, 26, 0.3);
+  --glow: 22%;
+  --backdrop: 1;
+}
+
+[data-theme="dark"] {
+  --bg: #05080f;
+  --surface: #0c1320;
+  --fg: #f3f6f8;
+  --muted: #9aa6b8;
+  --line: rgba(255, 255, 255, 0.12);
+  --accent: #3fb6b2;
+  --button: #f3f6f8;
+  --button-text: #05080f;
+  --button-hover: #f3f6f8;
+  --button-hover-text: #05080f;
+  color-scheme: dark;
+
+  --glass-tint: #1a2538;
+  --glass-fill: 38%;
+  --liquid-fill: 34%;
+  --glass-edge: rgba(255, 255, 255, 0.3);
+  --glass-shade: rgba(0, 0, 0, 0.4);
+  --glass-sheen: rgba(255, 255, 255, 0.07);
+  --glass-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.9);
+  --glow: 17%;
+  --backdrop: 0.8;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --font-sans: var(--body-font), system-ui, sans-serif;
+  --font-display: var(--display-font), system-ui, sans-serif;
+  --font-mono: var(--mono-font), ui-monospace, monospace;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--body-font), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+
+/* Headlines, and the big outlined years, are set in the display font. Anything else that
+   should be takes the `font-display` class. */
+/* The room above and below every section of the page. One measure for all of them, so the
+   space between two sections is the same whichever two they are (twice this), and it grows
+   with the screen: 56px on a phone, 80px on a laptop, 88px at most. */
+:root {
+  --section-room: clamp(3.5rem, 2.6rem + 3vw, 5.5rem);
+}
+@utility section-y {
+  padding-block: var(--section-room);
+}
+@utility section-t {
+  padding-top: var(--section-room);
+}
+@utility section-b {
+  padding-bottom: var(--section-room);
+}
+
+@layer base {
+  h1,
+  h2,
+  h3,
+  .year-outline {
+    font-family: var(--display-font), system-ui, sans-serif;
+  }
+}
+
+/* Two soft glows of the brand colours, fixed behind the page. Glass needs something
+   behind it to show through: these drift under the panels as the page scrolls. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(62vmax 62vmax at 8% 6%, color-mix(in srgb, var(--brand-teal) var(--glow), transparent), transparent 62%),
+    radial-gradient(58vmax 58vmax at 96% 82%, color-mix(in srgb, var(--brand-blue) var(--glow), transparent), transparent 62%);
+}
+
+/* The effect drawn behind the page (components/backdrop). */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: var(--backdrop);
+}
+/* The same effect on the blue card (the sign-in panel, the coming-soon page): a second
+   canvas inside the card, clipped to it, drawing in white and a pale teal so it shows on
+   the blue. The card needs `isolation: isolate` and `clip-path: inset(0)`. */
+.backdrop-on-blue {
+  --brand-teal: #ffffff;
+  --brand-blue: #a9ece8;
+  opacity: 1;
+}
+
+/* What drifts down the page by itself (components/backdrop/Falling.tsx): behind the page
+   like the effect above, or over its content, under the header and taking no clicks. */
+.falling {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.falling-front {
+  z-index: 35;
+}
+/* The same inside a box of its own: the sample of it in the dashboard (Effects, "In the air"). */
+.falling-boxed {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.falling-boxed.falling-front {
+  z-index: 2;
+}
+
+/* The mouse pointer (components/Pointer.tsx). data-pointer on <html> (content/theme.ts)
+   names the one that is on, and each is made of the same three parts: a dot that is the
+   real pointer, a ring that trails it, and a tail of smaller dots. Where a part is white in
+   "difference" blending it turns dark on a light page and light on a dark one without a
+   colour of its own, and shows a picture under it in inverted colours. Over a button or a
+   link nothing changes. "system" is the computer's own arrow. */
+@media (hover: hover) and (pointer: fine) {
+  html[data-pointer]:not([data-pointer="system"]),
+  html[data-pointer]:not([data-pointer="system"]) * {
+    cursor: none !important;
+  }
+  /* A field that is typed in keeps the text cursor (the dashboard is full of them). */
+  html[data-pointer]:not([data-pointer="system"])
+    :is(
+      input:not([type="range"], [type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="button"], [type="submit"]),
+      textarea
+    ) {
+    cursor: text !important;
+  }
+}
+.pointer[data-text="true"] > * {
+  opacity: 0 !important;
+}
+/* On a phone, a section far from the screen is left alone until the visitor comes near it
+   (lib/lightSections.ts measures each one first and says why). */
+html[data-light] main > section:not(#top) {
+  content-visibility: auto;
+}
+/* A touch screen has no pointer to draw. Its parts must not even exist there: each is a
+   layer of its own, blended with the whole page under it, shown or not. */
+@media not all and (hover: hover) and (pointer: fine) {
+  .pointer {
+    display: none;
+  }
+}
+/* Which of the three parts each pointer is made of. */
+html:not([data-pointer="ring"], [data-pointer="crosshair"], [data-pointer="frame"], [data-pointer="glow"]) .pointer-ring,
+html:is([data-pointer="system"], :not([data-pointer])) .pointer-dot,
+html:not([data-pointer="comet"]) .pointer-tail {
+  display: none;
+}
+.pointer-ring,
+.pointer-dot,
+.pointer-tail {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 100;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: difference;
+  will-change: translate;
+}
+.pointer-ring {
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: -1.25rem 0 0 -1.25rem;
+  border: 1.5px solid #fff;
+  transition:
+    opacity 0.3s,
+    scale 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    rotate 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.3s;
+}
+.pointer-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  margin: -0.25rem 0 0 -0.25rem;
+  background: #fff;
+  transition:
+    opacity 0.2s,
+    scale 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pointer[data-show="true"] > * {
+  opacity: 1;
+}
+/* Whatever trails tightens a little while the button is held down. */
+.pointer[data-down="true"] > .pointer-ring {
+  scale: 0.85;
+}
+
+/* "ring": the ring opens into a lens over a picture, and the dot hides inside it. */
+html[data-pointer="ring"] .pointer[data-lens="true"] > .pointer-ring {
+  scale: 2.6;
+  background-color: #fff;
+}
+html[data-pointer="ring"] .pointer[data-lens="true"][data-down="true"] > .pointer-ring {
+  scale: 2.3;
+}
+html[data-pointer="ring"] .pointer[data-lens="true"] > .pointer-dot {
+  opacity: 0;
+}
+
+/* "dot": the dot alone, a little larger. */
+html[data-pointer="dot"] .pointer-dot {
+  width: 0.75rem;
+  height: 0.75rem;
+  margin: -0.375rem 0 0 -0.375rem;
+}
+
+/* "spot": a filled disc that shows everything under it in inverted colours, and opens
+   wide over a picture. */
+html[data-pointer="spot"] .pointer-dot {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: -0.875rem 0 0 -0.875rem;
+}
+html[data-pointer="spot"] .pointer[data-down="true"] > .pointer-dot {
+  scale: 0.7;
+}
+html[data-pointer="spot"] .pointer[data-lens="true"] > .pointer-dot {
+  scale: 3.4;
+}
+html[data-pointer="spot"] .pointer[data-lens="true"][data-down="true"] > .pointer-dot {
+  scale: 3;
+}
+
+/* "crosshair": two fine lines with a gap in the middle, where a small dot sits. Over a
+   picture it turns into a cross and grows. */
+html[data-pointer="crosshair"] .pointer-ring {
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: -1.125rem 0 0 -1.125rem;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(#fff 0 0) center / 100% 1.5px no-repeat,
+    linear-gradient(#fff 0 0) center / 1.5px 100% no-repeat;
+  mask-image: radial-gradient(circle, transparent 0.3rem, #000 0.34rem);
+}
+html:is([data-pointer="crosshair"], [data-pointer="frame"]) .pointer-dot {
+  width: 0.25rem;
+  height: 0.25rem;
+  margin: -0.125rem 0 0 -0.125rem;
+}
+html[data-pointer="crosshair"] .pointer[data-lens="true"] > .pointer-ring {
+  rotate: 45deg;
+  scale: 1.5;
+}
+
+/* "frame": the four corners of a camera's viewfinder, which open to frame a picture. */
+html[data-pointer="frame"] .pointer-ring {
+  --arm: 0.6rem;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(#fff 0 0) top left / var(--arm) 1.5px,
+    linear-gradient(#fff 0 0) top left / 1.5px var(--arm),
+    linear-gradient(#fff 0 0) top right / var(--arm) 1.5px,
+    linear-gradient(#fff 0 0) top right / 1.5px var(--arm),
+    linear-gradient(#fff 0 0) bottom left / var(--arm) 1.5px,
+    linear-gradient(#fff 0 0) bottom left / 1.5px var(--arm),
+    linear-gradient(#fff 0 0) bottom right / var(--arm) 1.5px,
+    linear-gradient(#fff 0 0) bottom right / 1.5px var(--arm);
+  background-repeat: no-repeat;
+}
+html[data-pointer="frame"] .pointer[data-lens="true"] > .pointer-ring {
+  scale: 2.4;
+}
+html[data-pointer="frame"] .pointer[data-lens="true"][data-down="true"] > .pointer-ring {
+  scale: 2.1;
+}
+
+/* "glow": a pool of the highlight colour trails the dot. */
+html[data-pointer="glow"] .pointer-ring {
+  width: 7rem;
+  height: 7rem;
+  margin: -3.5rem 0 0 -3.5rem;
+  border: 0;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--accent) 46%, transparent),
+    color-mix(in srgb, var(--accent) 16%, transparent) 42%,
+    transparent 70%
+  );
+  mix-blend-mode: normal;
+}
+html[data-pointer="glow"] .pointer[data-lens="true"] > .pointer-ring {
+  scale: 1.5;
+}
+
+/* "comet": the dot pulls a tail of smaller, fainter dots behind it. */
+html[data-pointer="comet"] .pointer-dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  margin: -0.3125rem 0 0 -0.3125rem;
+}
+.pointer-tail {
+  width: 0.5rem;
+  height: 0.5rem;
+  margin: -0.25rem 0 0 -0.25rem;
+  background: #fff;
+  scale: calc(1 - var(--i) * 0.13);
+  transition: opacity 0.2s;
+}
+.pointer[data-show="true"] > .pointer-tail {
+  opacity: calc(0.62 - var(--i) * 0.095);
+}
+
+/* "arrow", "pixel", "pen": a drawn shape in the highlight colour whose tip is the point.
+   The dot only carries it: the shape is cut out of its ::after, and the dot's shadows
+   draw a line of the text colour around the cut, so it reads on any background. */
+html:is([data-pointer="arrow"], [data-pointer="pixel"], [data-pointer="pen"], [data-pointer="tag"], [data-pointer="comment"], [data-pointer="emoji"])
+  .pointer-dot {
+  width: 0;
+  height: 0;
+  margin: 0;
+  border-radius: 0;
+  background: none;
+  mix-blend-mode: normal;
+  transform-origin: 0 0;
+}
+html:is([data-pointer="arrow"], [data-pointer="pixel"], [data-pointer="pen"], [data-pointer="tag"]) .pointer-dot {
+  filter: drop-shadow(1px 0 0 var(--fg)) drop-shadow(-1px 0 0 var(--fg)) drop-shadow(0 1px 0 var(--fg)) drop-shadow(0 -1px 0 var(--fg))
+    drop-shadow(0 3px 5px rgb(0 0 0 / 0.3));
+}
+html:is([data-pointer="arrow"], [data-pointer="pixel"], [data-pointer="pen"], [data-pointer="tag"]) .pointer-dot::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: 1px;
+  border-radius: 0;
+  background: var(--accent);
+}
+html:is([data-pointer="arrow"], [data-pointer="pixel"], [data-pointer="pen"], [data-pointer="tag"], [data-pointer="comment"], [data-pointer="emoji"])
+  .pointer[data-down="true"]
+  > .pointer-dot {
+  scale: 0.86;
+}
+html:is([data-pointer="arrow"], [data-pointer="tag"]) .pointer-dot::after {
+  width: 1.125rem;
+  height: 1.375rem;
+  clip-path: polygon(0 0, 0 76%, 21% 59%, 37% 96%, 53% 89%, 37% 53%, 68% 53%);
+}
+/* The same arrow on a grid of squares, eight wide and twelve tall. */
+html[data-pointer="pixel"] .pointer-dot::after {
+  width: 1rem;
+  height: 1.5rem;
+  clip-path: polygon(
+    0 0, 12.5% 0, 12.5% 8.33%, 25% 8.33%, 25% 16.67%, 37.5% 16.67%, 37.5% 25%, 50% 25%, 50% 33.33%, 62.5% 33.33%, 62.5% 41.67%,
+    75% 41.67%, 75% 50%, 87.5% 50%, 87.5% 58.33%, 100% 58.33%, 100% 66.67%, 62.5% 66.67%, 62.5% 83.33%, 75% 83.33%, 75% 100%,
+    50% 100%, 50% 83.33%, 37.5% 83.33%, 37.5% 75%, 25% 75%, 25% 83.33%, 12.5% 83.33%, 12.5% 91.67%, 0 91.67%
+  );
+}
+/* A pen's nib, tip first: the designer's tool. Drawn upright and turned to point up and left. */
+html[data-pointer="pen"] .pointer-dot::after {
+  left: -0.4375rem;
+  top: 0;
+  width: 0.875rem;
+  height: 2rem;
+  transform-origin: 50% 0;
+  rotate: -45deg;
+  /* A long taper: with a blunt one the two edges of the tip lie flat and upright once it
+     is turned, and it reads as the corner of a box. */
+  clip-path: polygon(50% 0, 100% 60%, 78% 76%, 78% 100%, 22% 100%, 22% 76%, 0 60%);
+  mask-image: radial-gradient(circle at 50% 57%, transparent 1.3px, #000 1.8px);
+}
+
+/* "tag": the arrow with a name on a label under it, as the pointers of the people working
+   in one design file together are drawn. The name is set in Effects (--pointer-name). */
+html[data-pointer="tag"] .pointer-dot::before {
+  content: var(--pointer-name, "Fares Karm");
+  position: absolute;
+  left: 0.9rem;
+  top: 1.3rem;
+  padding: 0.2rem 0.6rem 0.25rem;
+  border-radius: 0.2rem 0.8rem 0.8rem 0.8rem;
+  background: var(--accent);
+  color: var(--bg);
+  font:
+    600 0.75rem / 1.25 var(--body-font),
+    system-ui,
+    sans-serif;
+  white-space: nowrap;
+}
+
+/* "comment": the pin a note is left with on a design: round but for the one corner that
+   is the point, with the first letter of the same name in it. Under a picture's lens it
+   leans back, as if about to be dropped. */
+html[data-pointer="comment"] .pointer-dot {
+  transform-origin: 0 0;
+  transition:
+    opacity 0.2s,
+    scale 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    rotate 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+html[data-pointer="comment"] .pointer-dot::after {
+  content: var(--pointer-initial, "F");
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: grid;
+  width: 1.875rem;
+  height: 1.875rem;
+  place-items: center;
+  border: 2px solid var(--bg);
+  border-radius: 50% 50% 50% 0;
+  background: var(--accent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--fg) 30%, transparent),
+    0 4px 10px rgb(0 0 0 / 0.3);
+  color: var(--bg);
+  font:
+    700 0.8125rem / 1 var(--body-font),
+    system-ui,
+    sans-serif;
+}
+html[data-pointer="comment"] .pointer[data-lens="true"] > .pointer-dot {
+  rotate: -12deg;
+  scale: 1.15;
+}
+/* Pressed over a picture it still gives: without this the growth above would win. */
+html[data-pointer="comment"] .pointer[data-lens="true"][data-down="true"] > .pointer-dot {
+  scale: 1;
+}
+
+/* "emoji": one emoji is the pointer, and the top middle of it is the point. */
+html[data-pointer="emoji"] .pointer-dot::after {
+  content: var(--pointer-emoji, "👆");
+  position: absolute;
+  left: 0;
+  top: -0.08em;
+  translate: -50% 0;
+  font:
+    1.75rem / 1 system-ui,
+    "Segoe UI Emoji",
+    "Apple Color Emoji",
+    "Noto Color Emoji",
+    sans-serif;
+  white-space: nowrap;
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.3));
+}
+
+/* The glass materials, after Apple's Liquid Glass: a clear slab, not a frosted one. What
+   makes it read as glass is its edge: a thin line of light caught along the top and left,
+   an answering one at the bottom right, a soft glow just inside the rim, shade under the
+   lower edge, a sheen across two corners, and a highlight that follows the mouse
+   (lib/glassLight.ts). They sit in the components layer, so a utility on the same
+   element (a border, a shadow, a position) still wins over them.
+
+   .liquid is the real thing: a floating piece (the header, the pinned tabs, round
+   buttons, a label over a picture) that bends what passes behind its rim like a lens.
+   The bending is an SVG filter that lib/liquidGlass.ts fits to every element marked
+   data-liquid; only Chromium browsers can draw one behind an element, so the stylesheet
+   gives the others a plain blur. Cards are lit the same way but do not blur what is
+   behind them: a blur behind a big panel made Chrome paint a grey block over it while
+   the page scrolled. */
+@layer components {
+  .glass,
+  .glass-lite,
+  .glass-panel,
+  .gloss,
+  .liquid {
+    position: relative;
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--glass-edge) 34%, transparent),
+      inset 1.5px 1.5px 0.5px -0.5px var(--glass-edge),
+      inset -1.5px -1.5px 0.5px -0.5px color-mix(in srgb, var(--glass-edge) 75%, transparent),
+      inset 0 0 16px 0 color-mix(in srgb, var(--glass-edge) 24%, transparent),
+      inset 0 -10px 16px -12px var(--glass-shade),
+      var(--glass-shadow);
+  }
+  .glass,
+  .glass-lite,
+  .glass-panel,
+  .gloss {
+    border: 1px solid color-mix(in srgb, var(--glass-edge) 45%, var(--line));
+  }
+  .glass,
+  .glass-lite,
+  .glass-cell,
+  .gloss,
+  .liquid {
+    background-image: linear-gradient(
+      135deg,
+      var(--glass-sheen),
+      transparent 36%,
+      transparent 64%,
+      color-mix(in srgb, var(--glass-sheen) 45%, transparent)
+    );
+  }
+  .glass,
+  .glass-lite,
+  .glass-cell {
+    background-color: color-mix(in srgb, var(--glass-tint) var(--glass-fill), transparent);
+  }
+  /* Many small moving pieces (the brands strip): a little more solid. */
+  /* Their shadow is short: the strip they run in cuts off anything that reaches past it,
+     and a long one also smeared into the next row. */
+  .glass-lite {
+    --glass-fill: 62%;
+    --glass-shadow: 0 1px 2px rgba(10, 15, 26, 0.05), 0 8px 14px -10px rgba(10, 15, 26, 0.28);
+  }
+  /* The same edge and sheen on a solid card: for cards that pile on each other, where a
+     see-through one would show the card under it. */
+  .gloss {
+    background-color: var(--surface);
+  }
+  /* A panel of joined cells: the hairlines between the cells are the panel showing through. */
+  .glass-panel {
+    background-color: var(--line);
+  }
+  .liquid {
+    background-color: color-mix(in srgb, var(--glass-tint) var(--liquid-fill), transparent);
+    /* Where the lens cannot be drawn. lib/liquidGlass.ts replaces this where it can. */
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
+    backdrop-filter: blur(12px) saturate(180%);
+    transition:
+      background-color 0.3s,
+      color 0.3s,
+      box-shadow 0.3s;
+  }
+
+  /* The highlight that follows the mouse across a slab. */
+  .glass::after,
+  .glass-panel::after,
+  .gloss::after,
+  .liquid::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(
+      20rem circle at var(--light-x, 50%) var(--light-y, 0%),
+      color-mix(in srgb, var(--glass-edge) 26%, transparent),
+      transparent 62%
+    );
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+  .glass:hover::after,
+  .glass-panel:hover::after,
+  .gloss:hover::after,
+  .liquid:hover::after {
+    opacity: 1;
+  }
+
+  /* Effects → Cards (content/theme.ts). "solid": the same lit edge on a card that does not
+     show through. "outline": a hairline and nothing else. The floating glass (the header,
+     round buttons) stays glass in every case. */
+  [data-cards="solid"] :is(.glass, .glass-lite, .glass-cell) {
+    background-color: var(--surface);
+  }
+  [data-cards="outline"] :is(.glass, .glass-lite, .glass-panel, .gloss) {
+    border-color: var(--line);
+    box-shadow: none;
+  }
+  [data-cards="outline"] :is(.glass, .glass-lite, .glass-cell, .gloss) {
+    background-image: none;
+  }
+  [data-cards="outline"] :is(.glass, .glass-lite) {
+    background-color: transparent;
+  }
+  [data-cards="outline"] :is(.glass-cell, .gloss) {
+    background-color: var(--bg);
+  }
+  [data-card-light="false"] :is(.glass, .glass-panel, .gloss, .liquid)::after {
+    display: none;
+  }
+}
+
+/* A link in the header: its word goes bold under the mouse. The bold word is also drawn
+   unseen in the same cell (::after), so the link is always as wide as its bold form and
+   the links beside it do not move. */
+.nav-link {
+  display: inline-grid;
+  justify-items: center;
+  font-weight: 500;
+  opacity: 0.8;
+  transition:
+    font-weight 0.2s,
+    opacity 0.2s;
+}
+.nav-link::after {
+  content: attr(data-label);
+  grid-area: 1 / 1;
+  height: 0;
+  overflow: hidden;
+  font-weight: 700;
+  visibility: hidden;
+}
+.nav-link:focus-visible {
+  font-weight: 700;
+  opacity: 1;
+}
+/* Too narrow for five links in the capsule: the header shows its menu button instead. */
+@media (max-width: 767.98px) {
+  .nav-link {
+    display: none;
+  }
+}
+@media (hover: hover) {
+  .nav-link:hover {
+    font-weight: 700;
+    opacity: 1;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   The header's menu on a phone (components/SiteMenu.tsx). Six ways of opening the same
+   links, one picked in the dashboard (data-menu). Every part is placed against the screen
+   and stays in the page while shut, hidden, so shutting is animated as opening is.
+   --header-side is how far the header's capsule stands from the screen's edge.
+   --------------------------------------------------------------------------- */
+:root {
+  --header-side: 0.75rem;
+}
+@media (min-width: 40rem) {
+  :root {
+    --header-side: 1rem;
+  }
+}
+
+/* The button's two lines cross into an X. */
+.menu-icon {
+  position: relative;
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+.menu-icon > i {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  top: 8px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transition:
+    translate 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    rotate 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.menu-icon > i:first-child {
+  translate: 0 -4px;
+}
+.menu-icon > i:last-child {
+  translate: 0 4px;
+}
+.menu-icon[data-open="true"] > i {
+  translate: 0 0;
+  rotate: 45deg;
+}
+.menu-icon[data-open="true"] > i:last-child {
+  rotate: -45deg;
+}
+
+.site-menu {
+  display: contents;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.menu-part {
+  --d: 0.3s;
+  position: fixed;
+  pointer-events: auto;
+  visibility: hidden;
+  color: var(--fg);
+  transition:
+    opacity var(--d) var(--ease),
+    translate var(--d) var(--ease),
+    scale var(--d) var(--ease),
+    clip-path var(--d) var(--ease),
+    visibility 0s linear var(--d);
+}
+.site-menu[data-open="true"] .menu-part {
+  visibility: visible;
+  transition-delay: 0s;
+}
+/* The links come in one after the other (--i is a link's place), and leave together. */
+.menu-item {
+  opacity: 0;
+  translate: 0 0.75rem;
+  transition:
+    opacity 0.2s,
+    translate 0.2s,
+    scale 0.2s;
+}
+.site-menu[data-open="true"] .menu-item {
+  --at: calc(var(--wait, 0s) + var(--i) * 55ms);
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+  transition:
+    opacity 0.45s var(--ease) var(--at),
+    translate 0.5s var(--ease) var(--at),
+    scale 0.5s var(--ease) var(--at);
+}
+.menu-item > a {
+  outline-offset: -2px;
+}
+.menu-item > a:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.menu-no {
+  font:
+    600 0.6875rem / 1 var(--mono-font),
+    monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+/* What the page is seen through under the capsules and the sheet. A press on it closes. */
+.menu-scrim {
+  inset: 0;
+  background: color-mix(in srgb, var(--bg) 64%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  touch-action: none;
+}
+.site-menu[data-open="true"] .menu-scrim {
+  opacity: 1;
+}
+
+/* "panel": a small slab of glass under the button. */
+.menu-panel {
+  --d: 0.22s;
+  --glass-fill: 90%;
+  top: 4.75rem;
+  right: var(--header-side);
+  width: 14rem;
+  padding: 0.5rem;
+  border-radius: 1.5rem;
+  opacity: 0;
+  translate: 0 -0.5rem;
+  scale: 0.96;
+  transform-origin: 100% 0;
+}
+.site-menu[data-open="true"] .menu-panel {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+}
+.menu-panel .menu-item {
+  --i: 0 !important;
+}
+.menu-row {
+  display: block;
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+/* "unfold": the header lets down a card as wide as itself, the links in two columns. */
+.menu-unfold {
+  --d: 0.5s;
+  --glass-fill: 92%;
+  top: 4.75rem;
+  left: var(--header-side);
+  right: var(--header-side);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  border-radius: 1.75rem;
+  clip-path: inset(0 0 100% 0);
+}
+.site-menu[data-open="true"] .menu-unfold {
+  clip-path: inset(-1rem -1rem -4rem -1rem);
+}
+.menu-unfold .menu-item {
+  --wait: 0.1s;
+}
+/* An odd one out at the end takes the whole row. */
+.menu-unfold .menu-item:last-child:nth-child(odd) {
+  grid-column: span 2;
+}
+.menu-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.9rem 1rem 1rem;
+  border-radius: 1.25rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+/* "capsules": every link is a capsule of its own, like the header's, dropping from the button. */
+.menu-capsules {
+  top: 4.75rem;
+  right: var(--header-side);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+.menu-capsules .menu-item {
+  translate: 0 -0.6rem;
+  scale: 0.9;
+  transform-origin: 100% 50%;
+  pointer-events: auto;
+}
+.menu-capsule {
+  --liquid-fill: 78%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 3rem;
+  padding: 0 1.25rem 0 1.125rem;
+  border-radius: 9999px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+/* "sheet": a sheet from the bottom of the screen, where the thumb is. */
+.menu-sheet {
+  --d: 0.5s;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 82%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+  border-radius: 2rem 2rem 0 0;
+  translate: 0 104%;
+}
+.site-menu[data-open="true"] .menu-sheet {
+  translate: 0 0;
+}
+.menu-sheet .menu-item {
+  --wait: 0.12s;
+}
+.menu-grip {
+  width: 2.5rem;
+  height: 0.25rem;
+  margin: 0 auto 1.25rem;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--fg) 22%, transparent);
+}
+.menu-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 0.25rem;
+  font-family: var(--display-font), system-ui, sans-serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.menu-sheet .menu-item + .menu-item .menu-line {
+  border-top: 1px solid var(--line);
+}
+.menu-sheet ul {
+  margin-top: 0.5rem;
+}
+
+/* "full": the whole screen in the page's own colour, the links large and numbered. */
+.menu-full,
+.menu-wash {
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6.25rem 1.5rem calc(1.5rem + env(safe-area-inset-bottom));
+  container-type: inline-size;
+}
+.menu-full {
+  background:
+    radial-gradient(90% 60% at 100% 100%, color-mix(in srgb, var(--brand-teal) 18%, transparent), transparent 70%),
+    color-mix(in srgb, var(--bg) 95%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  opacity: 0;
+}
+.site-menu[data-open="true"] .menu-full {
+  opacity: 1;
+}
+.menu-full .menu-item {
+  --wait: 0.08s;
+  translate: 0 1.5rem;
+}
+.menu-big {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.6rem 0 0.7rem;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--display-font), system-ui, sans-serif;
+  font-size: clamp(2.25rem, 12cqi, 3.5rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+.menu-foot {
+  margin-top: auto;
+  padding-top: 2rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+/* "wash": the blue of the Contact card spreads from the button until it is the screen. */
+.menu-wash {
+  --d: 0.65s;
+  --ease: cubic-bezier(0.65, 0, 0.35, 1);
+  justify-content: center;
+  color: #fff;
+  text-align: center;
+  clip-path: circle(0 at calc(100% - var(--header-side) - 1.75rem) 2.5rem);
+}
+.site-menu[data-open="true"] .menu-wash {
+  clip-path: circle(150% at calc(100% - var(--header-side) - 1.75rem) 2.5rem);
+}
+.menu-wash ul {
+  margin-block: auto;
+}
+.menu-wash .menu-item {
+  --wait: 0.28s;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  translate: 0 1.5rem;
+}
+.menu-wash .menu-big {
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.6rem 0;
+  border: 0;
+}
+.menu-wash .menu-no,
+.menu-wash .menu-foot {
+  color: rgb(255 255 255 / 0.66);
+}
+.menu-wash .menu-foot {
+  margin-top: 0;
+}
+.menu-wash .menu-item > a:focus-visible {
+  outline-color: #fff;
+}
+
+@media (hover: hover) {
+  .menu-row:hover,
+  .menu-cell:hover {
+    background: color-mix(in srgb, var(--fg) 8%, transparent);
+  }
+  .menu-line:hover,
+  .menu-big:hover,
+  .menu-capsule:hover {
+    color: var(--accent);
+  }
+  .menu-wash .menu-big:hover {
+    color: var(--brand-yellow);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-part,
+  .menu-item,
+  .menu-icon > i {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   "Built live" (components/LoadBuild.tsx): the page put together by a few named pointers,
+   section by section as it is scrolled. A piece waits unseen for its turn
+   (data-build="wait"), then the script brings it in; the pointers, the boxes they drag and the caret they type behind are drawn on a layer over
+   the page. --c is a pointer's colour and --ink the colour of the words on it.
+   --------------------------------------------------------------------------- */
+/* Both: the hero's film sets its layers to "visible" itself, which shows through a hidden parent. */
+[data-build="wait"] {
+  visibility: hidden !important;
+  opacity: 0 !important;
+}
+/* A wrapper's hairline (a rule over a row, the line over a section) until something in it is built. */
+[data-build-edge] {
+  border-color: transparent !important;
+}
+.build-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow: hidden;
+  pointer-events: none;
+}
+.build-cover {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  transition: opacity 0.4s;
+}
+.build-cover[data-off="true"] {
+  opacity: 0;
+}
+.build-cursor,
+.build-box,
+.build-caret {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.build-cursor {
+  z-index: 2;
+  will-change: translate;
+  transition: opacity 0.45s;
+}
+/* The arrow is cut out of the <i>; the shadows of its holder draw the line around the cut. */
+.build-cursor > span {
+  display: block;
+  filter: drop-shadow(1px 0 0 var(--fg)) drop-shadow(-1px 0 0 var(--fg)) drop-shadow(0 1px 0 var(--fg)) drop-shadow(0 -1px 0 var(--fg))
+    drop-shadow(0 3px 5px rgb(0 0 0 / 0.3));
+}
+.build-cursor > span > i {
+  display: block;
+  width: 1.125rem;
+  height: 1.375rem;
+  background: var(--c);
+  clip-path: polygon(0 0, 0 76%, 21% 59%, 37% 96%, 53% 89%, 37% 53%, 68% 53%);
+}
+.build-cursor > b {
+  position: absolute;
+  left: 0.9rem;
+  top: 1.3rem;
+  padding: 0.2rem 0.6rem 0.25rem;
+  border-radius: 0.2rem 0.8rem 0.8rem 0.8rem;
+  background: var(--c);
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.25);
+  color: var(--ink);
+  font:
+    600 0.75rem / 1.25 var(--body-font),
+    system-ui,
+    sans-serif;
+  white-space: nowrap;
+  transition:
+    left 0.25s,
+    top 0.25s,
+    border-radius 0.25s;
+}
+.build-cursor[data-typing] > b {
+  left: 1.15rem;
+  top: -1.2rem;
+  border-radius: 0.8rem 0.8rem 0.8rem 0.2rem;
+}
+.build-box {
+  border: 1.5px solid var(--c);
+  background: color-mix(in srgb, var(--c) 7%, transparent);
+}
+.build-box::before,
+.build-box::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--c);
+  background: var(--bg);
+}
+.build-box::before {
+  left: -4px;
+  top: -4px;
+}
+.build-box::after {
+  right: -4px;
+  bottom: -4px;
+}
+/* The box's size, as a design tool writes it under the box while it is dragged. */
+.build-box > b {
+  position: absolute;
+  right: -1px;
+  top: calc(100% + 7px);
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--c);
+  color: var(--ink);
+  font:
+    600 0.625rem / 1.3 var(--mono-font),
+    monospace;
+  white-space: nowrap;
+}
+.build-box > b[data-inside="true"] {
+  top: auto;
+  right: 10px;
+  bottom: 10px;
+}
+.build-caret {
+  width: 2px;
+  background: var(--c);
+}
+
+/* ---------------------------------------------------------------------------
+   Buttons. `.btn` is the behaviour, and one of the four classes after it picks the
+   colours: solid and line for the page, light and ghost for the blue cards. Under the
+   mouse a streak of light crosses the button once, as over glass, its outline firms up
+   and the arrow moves a little. `.btn-led` is a button drawn inside a card that is itself
+   the link: the card leads it.
+   --------------------------------------------------------------------------- */
+.btn {
+  --btn-line-width: 1px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: var(--btn-bg);
+  color: var(--btn-ink);
+  box-shadow: inset 0 0 0 var(--btn-line-width) var(--btn-line);
+  transition:
+    background-color 0.3s,
+    color 0.3s,
+    box-shadow 0.3s,
+    translate 0.25s,
+    scale 0.25s;
+}
+/* The streak waits off the left edge. */
+.btn::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: 45%;
+  background: linear-gradient(
+    105deg,
+    transparent,
+    color-mix(in srgb, var(--btn-ink) 34%, transparent) 50%,
+    transparent
+  );
+  translate: -130% 0;
+}
+.btn svg {
+  transition: translate 0.3s;
+}
+.btn:active {
+  scale: 0.97;
+}
+@media (hover: hover) {
+  /* A button with hover colours of its own (the filled one: Identity sets them) takes them. */
+  :is(.btn:not(.btn-led):hover, .group:hover .btn-led) {
+    background-color: var(--btn-bg-hover, var(--btn-bg));
+    color: var(--btn-ink-hover, var(--btn-ink));
+    box-shadow: inset 0 0 0 var(--btn-line-width) color-mix(in srgb, var(--btn-ink) 55%, var(--btn-line));
+  }
+  /* The transition is only on the way in, so the streak crosses once and resets unseen. */
+  :is(.btn:not(.btn-led):hover, .group:hover .btn-led)::before {
+    translate: 330% 0;
+    transition: translate 0.8s cubic-bezier(0.3, 0.1, 0.3, 1);
+  }
+  :is(.btn:not(.btn-led):hover, .group:hover .btn-led) svg {
+    translate: 0.14em -0.14em;
+  }
+}
+/* A button that asks to be pressed (the yes of the cookie banner): the same streak crosses
+   it by itself every few seconds, with nobody hovering. Only where the streak is the
+   chosen button effect. */
+.btn-beckon:not(:is([data-button="fill"], [data-button="lift"], [data-button="plain"]) *)::before {
+  animation: btn-beckon 3.4s cubic-bezier(0.3, 0.1, 0.3, 1) 1.2s infinite;
+}
+@keyframes btn-beckon {
+  0% {
+    translate: -130% 0;
+  }
+  28%,
+  100% {
+    translate: 330% 0;
+  }
+}
+/* Two more ways the yes asks: a ring of its own colour pulses out of it, and it breathes. */
+.btn-halo {
+  animation: btn-halo 1.9s ease-out infinite;
+}
+.btn-halo.btn-breathe {
+  animation:
+    btn-halo 1.9s ease-out infinite,
+    btn-breathe 1.9s ease-in-out infinite;
+}
+@keyframes btn-halo {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--btn-bg) 75%, transparent);
+  }
+  75%,
+  100% {
+    box-shadow: 0 0 0 var(--btn-halo, 16px) transparent;
+  }
+}
+/* On a phone the banner's padding is narrower: the ring stays inside it. */
+@media (max-width: 639px) {
+  .btn-halo {
+    --btn-halo: 9px;
+  }
+}
+@keyframes btn-breathe {
+  50% {
+    scale: 1.05;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-beckon::before,
+  .btn-halo {
+    animation: none !important;
+  }
+}
+/* Effects → Buttons: the other things a button can do under the mouse instead of the
+   streak. "fill": a wash of its text colour rises through it. "lift": it rises off the
+   page. "plain": only its colours change. */
+[data-button="fill"] .btn::before {
+  inset: 0;
+  width: auto;
+  background: color-mix(in srgb, var(--btn-ink) 20%, transparent);
+  translate: 0 101%;
+  transition: translate 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+:is([data-button="lift"], [data-button="plain"]) .btn::before {
+  display: none;
+}
+@media (hover: hover) {
+  [data-button="fill"] :is(.btn:not(.btn-led):hover, .group:hover .btn-led)::before {
+    translate: 0 0;
+    transition: translate 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  [data-button="lift"] :is(.btn:not(.btn-led):hover, .group:hover .btn-led) {
+    translate: 0 -3px;
+    box-shadow:
+      inset 0 0 0 var(--btn-line-width) color-mix(in srgb, var(--btn-ink) 55%, var(--btn-line)),
+      0 14px 24px -12px color-mix(in srgb, var(--accent) 70%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .btn svg,
+  .btn::before {
+    transition: none !important;
+  }
+}
+.btn-solid {
+  --btn-bg: var(--button);
+  --btn-ink: var(--button-text);
+  --btn-bg-hover: var(--button-hover);
+  --btn-ink-hover: var(--button-hover-text);
+  --btn-line: transparent;
+}
+.btn-line {
+  --btn-bg: transparent;
+  --btn-ink: var(--fg);
+  --btn-line: var(--line);
+}
+/* On the blue cards (the end of the hero film, Contact). */
+.btn-light {
+  --btn-bg: #fff;
+  --btn-ink: var(--brand-navy);
+  --btn-line: transparent;
+}
+.btn-ghost {
+  --btn-bg: transparent;
+  --btn-ink: #fff;
+  --btn-line: rgba(255, 255, 255, 0.55);
+}
+
+/* A big year drawn as an outline. It turns solid inside an element marked data-on, and
+   while a line of the courses index is pointed at (Courses.module.css). */
+.year-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--fg) 34%, transparent);
+  transition:
+    color 0.5s,
+    -webkit-text-stroke-color 0.5s;
+}
+[data-on="true"] > .year-outline {
+  color: var(--fg);
+  -webkit-text-stroke-color: transparent;
+}
+
+/* The strip holds its list twice: moving by half its width lands on an identical picture. */
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* The project cards rising in after a filter tab is chosen. */
+@keyframes work-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* --- Scrolling ---------------------------------------------------------------
+   No grey system scrollbars anywhere. The page scrolls on a thread at the right edge
+   (ScrollThread.tsx): a hairline with a capsule in the brand's teal and blue. Panels
+   and lists that scroll inside the page get a slim rounded bar in the same spirit. */
+
+/* With the thread drawn, the page's own bar is not shown. Touch screens keep theirs. */
+html.has-thread {
+  scrollbar-width: none;
+}
+html.has-thread::-webkit-scrollbar {
+  display: none;
+}
+
+.scroll-thread {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 45;
+  width: 16px;
+  touch-action: none;
+}
+.scroll-thread[hidden] {
+  display: none;
+}
+/* Effects → Scrollbar, "bar": the slim bar below instead of the thread. */
+html[data-scrollbar="bar"].has-thread {
+  scrollbar-width: auto;
+}
+html[data-scrollbar="bar"].has-thread::-webkit-scrollbar {
+  display: block;
+}
+html[data-scrollbar="bar"] .scroll-thread {
+  display: none;
+}
+/* The hairline: only there while the thread is in use. */
+.scroll-thread::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  right: 5px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--line);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.scroll-thread-capsule {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(var(--brand-teal), var(--brand-blue));
+  opacity: 0.55;
+  transition:
+    width 0.25s,
+    right 0.25s,
+    opacity 0.3s,
+    box-shadow 0.3s;
+  will-change: transform;
+}
+.scroll-thread:hover::before,
+.scroll-thread[data-active]::before {
+  opacity: 1;
+}
+.scroll-thread:hover .scroll-thread-capsule,
+.scroll-thread[data-active] .scroll-thread-capsule {
+  opacity: 1;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--brand-teal) 55%, transparent);
+}
+/* Thicker under the pointer, so it is easy to take hold of. */
+.scroll-thread:hover .scroll-thread-capsule,
+.scroll-thread[data-held] .scroll-thread-capsule {
+  right: 2px;
+  width: 7px;
+}
+
+/* Everything else that scrolls: a slim rounded bar with no track and no arrows. */
+@supports selector(::-webkit-scrollbar) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--fg) 22%, transparent) padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    background: linear-gradient(var(--brand-teal), var(--brand-blue)) padding-box;
+  }
+
+  /* A bar that stays out of sight until the pointer is over its list. */
+  .quiet-scroll::-webkit-scrollbar-thumb {
+    background: transparent;
+  }
+  .quiet-scroll:hover::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--fg) 22%, transparent) padding-box;
+  }
+  .quiet-scroll::-webkit-scrollbar-thumb:hover,
+  .quiet-scroll::-webkit-scrollbar-thumb:active {
+    background: linear-gradient(var(--brand-teal), var(--brand-blue)) padding-box;
+  }
+}
+/* Browsers without those parts take the standard, plainer way to the same look. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--fg) 22%, transparent) transparent;
+  }
+}
+
+/* --- Effects -----------------------------------------------------------------
+   The rest of what Effects sets (content/theme.ts writes each choice onto <html> as an
+   attribute). The pointer, the cards, the buttons and the scrollbar are beside what they
+   change, above. */
+
+/* The two colour glows behind the page. */
+[data-glow="off"] {
+  --glow: 0%;
+}
+[data-glow="strong"] {
+  --glow: 38%;
+}
+[data-glow="strong"][data-theme="dark"],
+[data-theme="dark"] [data-glow="strong"] {
+  --glow: 30%;
+}
+
+/* Corners of cards, panels and pictures. Buttons and pills stay round. */
+[data-corners="soft"] {
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.625rem;
+  --radius-3xl: 0.875rem;
+  --radius-4xl: 1rem;
+}
+[data-corners="square"] {
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+  --radius-4xl: 0;
+}
+
+/* The moving strips of brands (components/LogoStrip.tsx): their speed, or standing still,
+   when the tiles wrap onto as many lines as they need. */
+[data-strip="slow"] .strip-row {
+  animation-duration: calc(var(--tiles, 14) * 8.6s);
+}
+[data-strip="fast"] .strip-row {
+  animation-duration: calc(var(--tiles, 14) * 2.7s);
+}
+[data-strip="still"] .strip {
+  mask-image: none;
+  padding-inline: 1rem;
+}
+[data-strip="still"] .strip-row {
+  width: auto;
+  animation: none;
+}
+[data-strip="still"] .strip-row > ul {
+  flex-wrap: wrap;
+  justify-content: center;
+  padding-right: 0;
+}
+[data-strip="still"] .strip-row > ul[aria-hidden] {
+  display: none;
+}
+
+/* The strips of tiles (brands, tools) standing still, in Effects or because the visitor
+   asked for less motion. A list cannot wrap inside its line: it is as wide as all its tiles
+   and never shrinks, so it ran off the side of the screen. Standing still, the lines and
+   their lists step aside and every tile sits straight in the strip, which wraps them as one
+   gathering: no seam where the first line ends and the second begins. A tile wider than a
+   phone gives way and its name takes a second line. */
+[data-strip="still"] .strip-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+}
+[data-strip="still"] .strip-tiles .strip-row,
+[data-strip="still"] .strip-tiles .strip-row > ul {
+  display: contents;
+}
+[data-strip="still"] .strip-tiles .strip-row > ul[aria-hidden] {
+  display: none;
+}
+[data-strip="still"] .strip-tiles li {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 100%;
+}
+[data-strip="still"] .strip-tiles li span {
+  white-space: normal;
+}
+@media (prefers-reduced-motion: reduce) {
+  .strip-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+  }
+  .strip-tiles .strip-row,
+  .strip-tiles .strip-row > ul {
+    display: contents;
+  }
+  .strip-tiles .strip-row > ul[aria-hidden] {
+    display: none;
+  }
+  .strip-tiles li {
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .strip-tiles li span {
+    white-space: normal;
+  }
+}
+
+/* --- Site themes ("skins") ---------------------------------------------------
+   Identity → Site theme (content/theme.ts writes data-skin onto <html>; the dashboard's
+   small preview wears it on an element). Each one reshapes the same pieces: corners, the
+   edge and shadow of a card, the buttons, the backdrop and the headlines. None brings a
+   colour of its own: they draw in the page's and the brand's colours, so a skin still
+   follows Identity and the dark and light looks. "studio", the site as designed, is the
+   absence of the attribute. A skin wins over Effects → Corners and Cards while it is on.
+
+   --skin-drop is the colour of a hard shadow. The floating glass (the header) keeps its
+   see-through fill in every skin, because over the hero film its words are white: only
+   its edge changes, drawn in the colour of its own text. */
+
+/* Three of them have no round corner anywhere. */
+:is([data-skin="pixel"], [data-skin="blueprint"], [data-skin="magazine"]) *,
+:is([data-skin="pixel"], [data-skin="blueprint"], [data-skin="magazine"]) *::before,
+:is([data-skin="pixel"], [data-skin="blueprint"], [data-skin="magazine"]) *::after {
+  border-radius: 0 !important;
+}
+/* No light follows the mouse over a card that is not glass. */
+:is([data-skin="pixel"], [data-skin="cartoon"], [data-skin="blueprint"], [data-skin="magazine"])
+  :is(.glass, .glass-panel, .gloss, .liquid)::after {
+  display: none;
+}
+
+/* Pixel art: square everything, two-pixel ink edges, hard shadows that a button sinks into,
+   a pixel font for headlines and labels, graph paper behind. */
+[data-skin="pixel"] {
+  --display-font: "Pixelify Sans Variable" !important;
+  --mono-font: "Pixelify Sans Variable" !important;
+  --glow: 0% !important;
+  --skin-drop: var(--accent);
+}
+[data-skin="pixel"] body::before {
+  background:
+    linear-gradient(color-mix(in srgb, var(--fg) 6%, transparent) 2px, transparent 2px) 0 0 / 24px 24px,
+    linear-gradient(90deg, color-mix(in srgb, var(--fg) 6%, transparent) 2px, transparent 2px) 0 0 / 24px 24px;
+}
+[data-skin="pixel"] :is(h1, h2, h3) {
+  letter-spacing: 0;
+}
+[data-skin="pixel"] :is(h1, h2) {
+  text-shadow: 0.055em 0.055em 0 color-mix(in srgb, var(--accent) 80%, transparent);
+}
+[data-skin="pixel"] :is(.glass, .glass-lite, .glass-panel, .gloss) {
+  border: 2px solid var(--fg);
+  background-image: none;
+  box-shadow: 5px 5px 0 0 var(--skin-drop);
+}
+[data-skin="pixel"] :is(.glass, .glass-lite, .glass-cell, .gloss) {
+  background-color: var(--surface);
+  background-image: none;
+}
+[data-skin="pixel"] .glass-lite {
+  box-shadow: 3px 3px 0 0 var(--skin-drop);
+}
+[data-skin="pixel"] .glass-panel {
+  gap: 2px;
+  background-color: var(--fg);
+}
+[data-skin="pixel"] .liquid {
+  background-image: none;
+  box-shadow:
+    inset 0 0 0 2px currentColor,
+    4px 4px 0 0 var(--skin-drop);
+}
+[data-skin="pixel"] .btn {
+  box-shadow:
+    inset 0 0 0 2px var(--btn-line),
+    4px 4px 0 0 var(--skin-drop);
+  transition:
+    translate 0.09s steps(2),
+    box-shadow 0.09s steps(2),
+    background-color 0.1s,
+    color 0.1s;
+}
+[data-skin="pixel"] .btn::before {
+  display: none;
+}
+[data-skin="pixel"] .btn-line {
+  --btn-bg: var(--bg);
+  --btn-line: var(--fg);
+}
+[data-skin="pixel"] :is(.btn-light, .btn-ghost) {
+  --skin-drop: var(--brand-navy);
+}
+@media (hover: hover) {
+  [data-skin="pixel"] :is(.btn:not(.btn-led):hover, .group:hover .btn-led) {
+    translate: 2px 2px;
+    box-shadow:
+      inset 0 0 0 2px var(--btn-line),
+      2px 2px 0 0 var(--skin-drop);
+  }
+  [data-skin="pixel"] :is(.btn:not(.btn-led):hover, .group:hover .btn-led) svg {
+    translate: 0 0;
+  }
+}
+[data-skin="pixel"] .btn:active {
+  translate: 4px 4px;
+  scale: 1;
+  box-shadow:
+    inset 0 0 0 2px var(--btn-line),
+    0 0 0 0 var(--skin-drop);
+}
+
+/* Cartoon: thick ink outlines, fat round corners, a shadow that is a second shape under the
+   card, buttons that tilt and bounce, a chunky rounded headline font, halftone dots behind. */
+[data-skin="cartoon"] {
+  --display-font: "Baloo Bhaijaan 2 Variable" !important;
+  --glow: 0% !important;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 1.875rem;
+  --radius-4xl: 2.25rem;
+  --skin-drop: var(--fg);
+}
+/* A white shadow on a dark page is harsh: there the second shape is the brand's yellow. */
+[data-skin="cartoon"][data-theme="dark"],
+[data-theme="dark"] [data-skin="cartoon"] {
+  --skin-drop: var(--brand-yellow);
+}
+[data-skin="cartoon"] body::before {
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 34%, transparent) 1.6px, transparent 2.2px) 0 0 / 16px 16px;
+  mask-image:
+    radial-gradient(60vmax 60vmax at 4% 2%, #000, transparent 68%), radial-gradient(60vmax 60vmax at 98% 88%, #000, transparent 68%);
+}
+[data-skin="cartoon"] :is(h1, h2) {
+  letter-spacing: -0.01em;
+  text-shadow: 0.045em 0.055em 0 color-mix(in srgb, var(--brand-yellow) 92%, transparent);
+}
+[data-skin="cartoon"][data-theme="dark"] :is(h1, h2),
+[data-theme="dark"] [data-skin="cartoon"] :is(h1, h2) {
+  text-shadow: 0.045em 0.055em 0 color-mix(in srgb, var(--accent) 55%, transparent);
+}
+[data-skin="cartoon"] :is(.glass, .glass-lite, .glass-panel, .gloss) {
+  border: 2.5px solid var(--fg);
+  background-image: none;
+  box-shadow: 5px 6px 0 0 var(--skin-drop);
+  transition:
+    rotate 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+    translate 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+[data-skin="cartoon"] :is(.glass, .glass-lite, .glass-cell, .gloss) {
+  background-color: var(--surface);
+  background-image: none;
+}
+[data-skin="cartoon"] .glass-lite {
+  box-shadow: 3px 4px 0 0 var(--skin-drop);
+}
+[data-skin="cartoon"] .glass-panel {
+  gap: 2.5px;
+  background-color: var(--fg);
+}
+[data-skin="cartoon"] .liquid {
+  background-image: none;
+  box-shadow:
+    inset 0 0 0 2.5px currentColor,
+    4px 5px 0 0 var(--skin-drop);
+}
+[data-skin="cartoon"] .btn {
+  box-shadow:
+    inset 0 0 0 2.5px var(--btn-line),
+    3px 4px 0 0 var(--skin-drop);
+  transition:
+    rotate 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+    translate 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.3s,
+    background-color 0.3s,
+    color 0.3s;
+}
+[data-skin="cartoon"] .btn::before {
+  display: none;
+}
+[data-skin="cartoon"] .btn-solid {
+  --btn-line: var(--fg);
+}
+[data-skin="cartoon"] .btn-line {
+  --btn-bg: var(--bg);
+  --btn-line: var(--fg);
+}
+[data-skin="cartoon"] :is(.btn-light, .btn-ghost) {
+  --skin-drop: var(--brand-navy);
+}
+@media (hover: hover) {
+  [data-skin="cartoon"] :is(.btn:not(.btn-led):hover, .group:hover .btn-led) {
+    rotate: -2.5deg;
+    translate: -1px -3px;
+    box-shadow:
+      inset 0 0 0 2.5px var(--btn-line),
+      5px 8px 0 0 var(--skin-drop);
+  }
+  [data-skin="cartoon"] .glass:hover {
+    rotate: -0.6deg;
+    translate: 0 -3px;
+  }
+}
+[data-skin="cartoon"] .btn:active {
+  rotate: 0deg;
+  translate: 3px 4px;
+  scale: 1;
+  box-shadow:
+    inset 0 0 0 2.5px var(--btn-line),
+    0 0 0 0 var(--skin-drop);
+}
+
+/* Blueprint: a technical drawing. A measured grid behind, cards as dashed frames with a
+   second line around them, section titles drawn as outlines, buttons as labelled boxes. */
+[data-skin="blueprint"] {
+  --glow: 0% !important;
+}
+[data-skin="blueprint"] body::before {
+  background:
+    linear-gradient(color-mix(in srgb, var(--accent) 20%, transparent) 1px, transparent 1px) 0 0 / 120px 120px,
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 20%, transparent) 1px, transparent 1px) 0 0 / 120px 120px,
+    linear-gradient(color-mix(in srgb, var(--accent) 8%, transparent) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 8%, transparent) 1px, transparent 1px) 0 0 / 24px 24px;
+}
+/* Opened up a little: at the headlines' own tight spacing the outlines of two letters touch. */
+[data-skin="blueprint"] h2 {
+  color: transparent;
+  letter-spacing: 0.025em;
+  -webkit-text-stroke: 1px var(--fg);
+}
+[data-skin="blueprint"] :is(.glass, .glass-lite, .glass-panel, .gloss) {
+  border: 1px dashed color-mix(in srgb, var(--accent) 80%, transparent);
+  background-image: none;
+  box-shadow: none;
+  outline: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  outline-offset: 5px;
+}
+[data-skin="blueprint"] :is(.glass, .glass-lite) {
+  background-color: color-mix(in srgb, var(--bg) 78%, transparent);
+  background-image: none;
+}
+[data-skin="blueprint"] :is(.glass-cell, .gloss) {
+  background-color: var(--bg);
+  background-image: none;
+}
+[data-skin="blueprint"] .glass-lite {
+  outline: none;
+}
+[data-skin="blueprint"] .glass-panel {
+  background-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+[data-skin="blueprint"] .liquid {
+  background-image: none;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+[data-skin="blueprint"] .btn {
+  font-family: var(--mono-font), ui-monospace, monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+[data-skin="blueprint"] .btn-line {
+  --btn-line: color-mix(in srgb, var(--accent) 80%, transparent);
+}
+
+/* Magazine: print. A serif for headlines, no glass and no shadow, a heavy rule over each
+   card and hairlines elsewhere, buttons as small capitals in a box. */
+[data-skin="magazine"] {
+  --display-font: "Fraunces Variable" !important;
+  --glow: 0% !important;
+}
+[data-skin="magazine"] body::before {
+  background: none;
+}
+[data-skin="magazine"] :is(h1, h2, h3) {
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+[data-skin="magazine"] :is(.glass, .glass-lite, .glass-panel, .gloss) {
+  border: 0 solid var(--fg);
+  border-top-width: 2px;
+  background-image: none;
+  box-shadow: none;
+}
+[data-skin="magazine"] .glass {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: inset 0 -1px 0 0 var(--line);
+}
+[data-skin="magazine"] :is(.glass-cell, .gloss) {
+  background-color: var(--bg);
+  background-image: none;
+}
+[data-skin="magazine"] .gloss {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+[data-skin="magazine"] .glass-lite {
+  border: 1px solid var(--line);
+  background-color: transparent;
+  background-image: none;
+}
+[data-skin="magazine"] .liquid {
+  background-image: none;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+[data-skin="magazine"] .btn {
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+[data-skin="magazine"] .btn::before {
+  display: none;
+}
+[data-skin="magazine"] .btn-line {
+  --btn-line: var(--fg);
+}
+@media (hover: hover) {
+  [data-skin="magazine"] :is(.btn-line:not(.btn-led):hover, .group:hover .btn-line.btn-led) {
+    background-color: var(--fg);
+    color: var(--bg);
+  }
+}
+
+/* Neon: a sign at night. Every edge is a tube of the highlight colour with its glow, every
+   other card in the brand's blue; headlines glow too, and the colour behind the page is
+   turned up. */
+[data-skin="neon"] {
+  --glow: 34% !important;
+  --neon: var(--accent);
+}
+/* Light letters glow; dark letters on a light page only smudge, so there the glow is faint. */
+[data-skin="neon"] :is(h1, h2) {
+  text-shadow: 0 0 0.7em color-mix(in srgb, var(--accent) 26%, transparent);
+}
+[data-skin="neon"][data-theme="dark"] :is(h1, h2),
+[data-theme="dark"] [data-skin="neon"] :is(h1, h2) {
+  text-shadow:
+    0 0 0.06em color-mix(in srgb, var(--accent) 80%, transparent),
+    0 0 0.55em color-mix(in srgb, var(--accent) 60%, transparent);
+}
+[data-skin="neon"] :is(.glass, .glass-lite, .gloss, .glass-cell):nth-child(even) {
+  --neon: var(--brand-blue);
+}
+[data-skin="neon"] :is(.glass, .glass-lite, .glass-panel, .gloss) {
+  border: 1.5px solid var(--neon);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--neon) 22%, transparent),
+    0 0 26px -4px color-mix(in srgb, var(--neon) 60%, transparent),
+    inset 0 0 26px -10px color-mix(in srgb, var(--neon) 55%, transparent);
+  transition: box-shadow 0.4s;
+}
+[data-skin="neon"] :is(.glass, .glass-lite) {
+  background-color: color-mix(in srgb, var(--bg) 72%, transparent);
+  background-image: none;
+}
+[data-skin="neon"] :is(.glass-cell, .gloss) {
+  background-color: color-mix(in srgb, var(--bg) 94%, var(--neon));
+  background-image: none;
+}
+[data-skin="neon"] .glass-lite {
+  box-shadow: 0 0 14px -4px color-mix(in srgb, var(--neon) 60%, transparent);
+}
+[data-skin="neon"] .glass-panel {
+  background-color: color-mix(in srgb, var(--neon) 55%, transparent);
+}
+[data-skin="neon"] .liquid {
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 85%, transparent),
+    0 0 22px -4px color-mix(in srgb, var(--accent) 65%, transparent);
+}
+[data-skin="neon"] .btn {
+  box-shadow:
+    inset 0 0 0 var(--btn-line-width) var(--btn-line),
+    0 0 20px -4px color-mix(in srgb, var(--accent) 75%, transparent);
+}
+[data-skin="neon"] .btn-line {
+  --btn-line-width: 1.5px;
+  --btn-line: var(--accent);
+}
+@media (hover: hover) {
+  [data-skin="neon"] :is(.btn:not(.btn-led):hover, .group:hover .btn-led) {
+    box-shadow:
+      inset 0 0 0 var(--btn-line-width) var(--btn-line),
+      0 0 30px 0 color-mix(in srgb, var(--accent) 85%, transparent);
+  }
+  [data-skin="neon"] :is(.glass, .gloss):hover {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--neon) 40%, transparent),
+      0 0 40px -2px color-mix(in srgb, var(--neon) 75%, transparent),
+      inset 0 0 30px -8px color-mix(in srgb, var(--neon) 65%, transparent);
+  }
+}
+
+/* What a theme's backdrop does under the mouse (components/backdrop/SkinSpot.tsx): one fixed
+   layer behind the page, which carries the mouse's place as --mouse-x and --mouse-y. Its
+   "pool" is the theme's pattern drawn again, stronger, and cut to a soft circle around the
+   mouse, so the paper seems to light up where the mouse is. */
+.skin-spot {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.skin-spot[data-on] {
+  opacity: 1;
+}
+.skin-spot-pool {
+  position: absolute;
+  inset: 0;
+  mask-image: radial-gradient(circle var(--spot, 11rem) at var(--mouse-x, -99rem) var(--mouse-y, -99rem), #000 12%, transparent 100%);
+}
+/* Pixel art: the graph paper under the mouse is inked in the highlight colour. */
+[data-skin="pixel"] .skin-spot-pool {
+  background:
+    linear-gradient(color-mix(in srgb, var(--accent) 60%, transparent) 2px, transparent 2px) 0 0 / 24px 24px,
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 60%, transparent) 2px, transparent 2px) 0 0 / 24px 24px;
+}
+/* Cartoon: the halftone dots, which only show in two corners, appear wherever the mouse goes. */
+[data-skin="cartoon"] .skin-spot-pool {
+  --spot: 12rem;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 80%, transparent) 2.4px, transparent 3px) 0 0 / 16px 16px;
+}
+/* Blueprint: a drafting crosshair runs through the mouse from edge to edge, the grid is
+   inked around it, and its position is written beside it. */
+[data-skin="blueprint"] .skin-spot {
+  background:
+    linear-gradient(color-mix(in srgb, var(--accent) 45%, transparent), color-mix(in srgb, var(--accent) 45%, transparent))
+      var(--mouse-x, -99rem) 0 / 1px 100% no-repeat,
+    linear-gradient(color-mix(in srgb, var(--accent) 45%, transparent), color-mix(in srgb, var(--accent) 45%, transparent)) 0
+      var(--mouse-y, -99rem) / 100% 1px no-repeat;
+}
+[data-skin="blueprint"] .skin-spot-pool {
+  --spot: 9rem;
+  background:
+    linear-gradient(color-mix(in srgb, var(--accent) 55%, transparent) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent) 1px, transparent 1px) 0 0 / 24px 24px;
+}
+.skin-spot-read {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: calc(var(--mouse-x, -99rem) + 14px) calc(var(--mouse-y, -99rem) + 12px);
+  font-family: var(--mono-font), ui-monospace, monospace;
+  font-size: 0.625rem;
+  letter-spacing: 0.12em;
+  white-space: pre;
+  color: var(--accent);
+}
+/* Neon: the mouse carries a glow of its own. */
+/* Tighter and stronger than the others: the page already glows, so a wide faint pool is lost in it. */
+[data-skin="neon"] .skin-spot-pool {
+  --spot: 13rem;
+  background: color-mix(in srgb, var(--brand-teal) 24%, transparent);
+  mask-image: radial-gradient(circle var(--spot) at var(--mouse-x, -99rem) var(--mouse-y, -99rem), #000, rgb(0 0 0 / 0.45) 30%, transparent 100%);
+}
+[data-theme="dark"] [data-skin="neon"] .skin-spot-pool,
+[data-skin="neon"][data-theme="dark"] .skin-spot-pool {
+  background: color-mix(in srgb, var(--accent) 62%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-skin] :is(.btn, .glass, .glass-lite, .glass-panel, .gloss) {
+    transition: none !important;
+  }
+}

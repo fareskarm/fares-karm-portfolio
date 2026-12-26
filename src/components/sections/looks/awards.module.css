@@ -1,0 +1,69 @@
+/* What the other looks of Awards need that class names alone cannot say. */
+
+/* "Quiet lines": an accent line is drawn along the bottom of the line pointed at, and its
+   words nudge aside, the same as a line of the courses index. */
+.line {
+  position: relative;
+}
+.line::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.line:hover::after {
+  transform: none;
+}
+.lineText {
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.line:hover .lineText {
+  transform: translateX(0.5rem);
+}
+
+/* "Shelf": a rail that scrolls sideways with no bar of its own, its ends fading where there
+   is more to come. */
+.rail {
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    rgb(0 0 0 / var(--fade-start, 1)),
+    #000 2.5rem,
+    #000 calc(100% - 4rem),
+    rgb(0 0 0 / var(--fade-end, 1))
+  );
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+
+/* An outlined year (index.css, .year-outline) turns solid while its card or its row is
+   pointed at. Where nothing can point (a phone), the look marks the row itself: data-on. */
+.fills:hover > :global(.year-outline) {
+  color: var(--fg);
+  -webkit-text-stroke-color: transparent;
+}
+
+/* "Deck": a card moving to its new place in the pile. */
+.card {
+  transform-origin: right center;
+  transition:
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.4s;
+}
+.cardText {
+  transition: opacity 0.35s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line::after,
+  .lineText,
+  .card,
+  .cardText {
+    transition: none;
+  }
+}

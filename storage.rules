@@ -1,0 +1,26 @@
+rules_version = '2';
+
+// The files uploaded from the dashboard: pictures, a music track, a font, the CV.
+// Anyone can fetch a file by its address (they are shown on the public site); only the
+// owner and members can put one there or delete it. Who those are is read from the
+// database, the same way firestore.rules does.
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isOwner() {
+      return request.auth != null
+        && firestore.get(/databases/(default)/documents/site/owner).data.uid == request.auth.uid;
+    }
+    function isMember() {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/access/$(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/access/$(request.auth.uid)).data.paused != true;
+    }
+
+    match /{allPaths=**} {
+      allow get: if true;
+      allow create, update: if (isOwner() || isMember()) && request.resource.size < 25 * 1024 * 1024;
+      allow delete: if isOwner() || isMember();
+    }
+  }
+}

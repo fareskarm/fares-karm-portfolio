@@ -1,0 +1,74 @@
+/* A line of the "Lines" look: an accent line is drawn along its bottom while it is pointed
+   at, the same as a line of the courses index. */
+.line {
+  position: relative;
+}
+.line::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.line:hover::after,
+.line:focus-within::after {
+  transform: none;
+}
+
+/* A role's bar in "Lanes". Every bar is drawn, and the one whose details show under the
+   chart stands out from the others. */
+.lane {
+  opacity: 0.45;
+  transition: opacity 0.25s;
+}
+.lane[data-on="true"] {
+  opacity: 1;
+}
+/* The part of a role that is on hold: the outline of a bar, with nothing in it. */
+.hold {
+  border: 1.5px dashed var(--tone);
+}
+/* A festival on a bar. Solid: he led it. A ring: he supervised it (as on the dial). */
+.dot {
+  position: absolute;
+  top: 50%;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  border: 2px solid var(--bg);
+  transform: translate(-50%, -50%);
+}
+.dot[data-kind="led"] {
+  background: var(--bg);
+}
+/* The sideways scroll of the chart on a phone shows no bar of its own. */
+.bare {
+  scrollbar-width: none;
+}
+.bare::-webkit-scrollbar {
+  display: none;
+}
+
+/* The details of the role picked on the chart, arriving. */
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+.arrive {
+  animation: arrive 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line::after,
+  .lane {
+    transition: none;
+  }
+  .arrive {
+    animation: none;
+  }
+}

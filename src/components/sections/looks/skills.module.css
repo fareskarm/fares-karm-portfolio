@@ -1,0 +1,57 @@
+/* What the other looks of Skills and tools need that class names alone cannot say. */
+
+/* The row of tabs over the wall scrolls sideways with no bar of its own. */
+.bare {
+  scrollbar-width: none;
+}
+.bare::-webkit-scrollbar {
+  display: none;
+}
+
+/* A tool on the wall that the chosen group does not hold steps back; the wall never moves. */
+.tile {
+  transition:
+    opacity 0.35s,
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tile[data-off="true"] {
+  opacity: 0.2;
+  transform: scale(0.94);
+}
+
+/* "Big type": a skill drawn as an outline, from the same pen as the outlined years
+   (index.css, .year-outline). Every other skill is one, so a line reads as a rhythm. */
+.outline {
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--fg) 46%, transparent);
+}
+
+/* Standing still (Effects strip speed "still", or motion turned down) the lines of type wrap
+   inside the screen: the list may then be narrower than its words in one line, and a long
+   skill may break. The type is smaller too, since every skill is now on the page at once.
+   Written here because class names alone cannot reach [data-strip]. */
+:global([data-strip="still"]) .typeList {
+  flex-shrink: 1;
+  row-gap: 0.5rem;
+}
+:global([data-strip="still"]) .typeWord {
+  flex-shrink: 1;
+  white-space: normal;
+  text-align: center;
+  font-size: clamp(1.5rem, 3.2vw, 2.5rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    transition: none;
+  }
+  .typeList {
+    flex-shrink: 1;
+  }
+  .typeWord {
+    flex-shrink: 1;
+    white-space: normal;
+    text-align: center;
+    font-size: clamp(1.5rem, 3.2vw, 2.5rem);
+  }
+}

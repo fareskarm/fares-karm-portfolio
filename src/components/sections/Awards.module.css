@@ -1,0 +1,39 @@
+/* A line of the awards list: an accent line is drawn along its bottom while it is the one
+   pointed at, the same as a line of the courses index. */
+.line {
+  position: relative;
+}
+.line::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.line:hover::after,
+.line[data-on="true"]::after {
+  transform: none;
+}
+
+/* What the card beside the list shows, arriving. */
+@keyframes stage-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+.stageIn {
+  animation: stage-in 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line::after {
+    transition: none;
+  }
+  .stageIn {
+    animation: none;
+  }
+}

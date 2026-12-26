@@ -1,0 +1,140 @@
+rules_version = '2';
+
+// Who may read and write what in the site's database. The dashboard's code runs in a
+// browser, where anyone can change it, so these rules are the only real lock: the code in
+// src/control/data/firebase.ts only asks, and this file decides.
+//
+//   site/published   what the live site shows       anyone reads; whoever may publish writes
+//   site/draft       the draft                      the owner and members
+//   site/owner       whose site it is               written once, by the first account in
+//   site/media       the media library's folders    the owner and members
+//   team/main        members and roles              the owner, and members who open Members
+//   access/{uid}     one member's rights            the same; the member reads their own
+//   versions/{id}    kept copies of the content     the owner and members
+//   visits/{id}      counted visits                 a visitor's page writes one; nobody but the dashboard reads
+//   media/{id}       one uploaded picture           the owner and members
+//   keys/host        the file host's API key        the owner alone
+//   gone/{id}        a deleted upload, waiting to   the owner and members write one;
+//                    be deleted at the file host    the owner alone reads and clears them
+//
+// Anyone can make a sign-in account for this project (that is how Firebase's email sign-in
+// works), so being signed in opens nothing by itself: an account is let in only if it is
+// the owner's, or has a rights document that the owner made.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isOwner() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/site/owner)
+        && get(/databases/$(database)/documents/site/owner).data.uid == request.auth.uid;
+    }
+    function rights() {
+      return get(/databases/$(database)/documents/access/$(request.auth.uid)).data;
+    }
+    function isMember() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/access/$(request.auth.uid))
+        && rights().paused != true;
+    }
+    function inside() {
+      return isOwner() || isMember();
+    }
+    function opens(area) {
+      return isOwner() || (isMember() && area in rights().areas);
+    }
+    function canPublish() {
+      return isOwner() || (isMember() && rights().publish == true);
+    }
+    // The content travels as one text, kept under what a document can hold.
+    function holdsContent() {
+      return request.resource.data.json is string && request.resource.data.json.size() < 1000000;
+    }
+
+    match /site/published {
+      allow read: if true;
+      allow create, update: if canPublish() && holdsContent();
+    }
+    match /site/draft {
+      allow read: if inside();
+      allow create, update: if inside() && holdsContent();
+      allow delete: if inside();
+    }
+    // Written once: the first account to sign in takes the site, and from then on nobody
+    // can take it from them. It holds no email, since any signed-in account may read it.
+    match /site/owner {
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update: if isOwner() && request.resource.data.uid == resource.data.uid;
+    }
+    match /site/media {
+      allow read, write: if inside();
+    }
+
+    // The list holds every member's name and email: only who opens Members reads it.
+    match /team/main {
+      allow read, write: if opens('members');
+    }
+    match /access/{uid} {
+      allow get: if opens('members') || (signedIn() && request.auth.uid == uid);
+      allow list: if opens('members');
+      allow create, delete: if opens('members');
+      // A member may change one thing of their own: that they have chosen their password.
+      allow update: if opens('members')
+        || (signedIn() && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mustChange'])
+          && request.resource.data.mustChange == false);
+    }
+
+    match /versions/{id} {
+      allow read: if inside();
+      allow create: if inside() && holdsContent();
+      allow update, delete: if opens('history');
+    }
+
+    match /media/{id} {
+      allow read, write: if inside();
+    }
+
+    // The file host's API key can delete every file kept there, so the owner alone holds
+    // it: no member reads it, whatever their role.
+    match /keys/host {
+      allow read, write: if isOwner();
+    }
+    // An upload deleted from the library, written down so its file is deleted at the host
+    // too. Anyone inside writes one; only the owner's dashboard, which has the key, reads
+    // and clears them.
+    match /gone/{id} {
+      allow create: if inside()
+        && request.resource.data.keys().hasOnly(['path', 'url', 'at'])
+        && request.resource.data.path is string && request.resource.data.path.size() < 500
+        && request.resource.data.url is string && request.resource.data.url.size() < 1000
+        && request.resource.data.at is int;
+      allow read, delete: if isOwner();
+    }
+
+    // A visit is written by the visitor's own page, with no account: only this shape is
+    // taken, and a page can read none of them back.
+    match /visits/{id} {
+      function isVisit() {
+        let visit = request.resource.data;
+        return visit.keys().hasOnly(['at', 'seconds', 'reached', 'from', 'device', 'zone', 'lang'])
+          && visit.at is int
+          && visit.seconds is int && visit.seconds >= 0 && visit.seconds <= 86400
+          && visit.reached is list && visit.reached.size() <= 40
+          && visit.from is string && visit.from.size() <= 120
+          && visit.device in ['phone', 'tablet', 'desktop']
+          && visit.zone is string && visit.zone.size() <= 60
+          && visit.lang is string && visit.lang.size() <= 20;
+      }
+      allow create: if isVisit()
+        && request.resource.data.at > request.time.toMillis() - 86400000
+        && request.resource.data.at < request.time.toMillis() + 600000;
+      // A visit goes on being the same visit: when it began never changes.
+      allow update: if isVisit() && request.resource.data.at == resource.data.at;
+      allow read, delete: if opens('analytics');
+    }
+  }
+}

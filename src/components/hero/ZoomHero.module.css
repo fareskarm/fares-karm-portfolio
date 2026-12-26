@@ -1,0 +1,458 @@
+.section {
+  position: relative;
+  background: #05080f;
+  color: #f3f6f8;
+}
+
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+  /* `clip` cannot be scrolled at all. With `hidden`, the browser may scroll the film
+     sideways to bring a focused button into view, and it stays shifted. */
+  overflow: clip;
+  /* On a phone the stage is as tall as the screen with the browser's own bars put away.
+     While the bars show, they cover the stage's foot: --cut is how much of it, measured by
+     the script (--seen is the height the visitor sees) and by the browser, whichever says
+     less is seen. Everything written over the film stands clear of it, and of the phone's
+     own gesture bar. */
+  --cut: max(0px, calc(100vh - var(--seen, 100vh)));
+  --foot: calc(var(--cut) + env(safe-area-inset-bottom, 0px));
+}
+@supports (height: 100dvh) {
+  .stage {
+    --cut: max(0px, calc(100vh - min(var(--seen, 100dvh), 100dvh)));
+  }
+}
+/* A touch screen gets a margin on top of that: not every phone browser tells the truth
+   about its bars, and a thumb needs the room anyway. */
+@media (pointer: coarse) {
+  .stage {
+    --foot: calc(var(--cut) + max(env(safe-area-inset-bottom, 0px), 14px));
+  }
+}
+
+/* The film itself, when every scene has its photograph: one canvas the size of the stage,
+   painted by the script (ZoomHero.tsx says why). */
+.film {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* A scene that is an element: the last card always, and every scene while a photograph is
+   missing. Sizes inside use em, where 1em = 1% of scene width. The script sets width,
+   height, font-size and transform, and asks the browser to keep a scene ready only while
+   it shows; the values here only place the first scene correctly before the script runs. */
+.scene {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: max(100vw, 177.78vh);
+  aspect-ratio: 16 / 9;
+  font-size: max(1vw, 1.7778vh);
+  transform: translate(
+    calc((100vw - max(100vw, 177.78vh)) / 2),
+    calc((100vh - max(56.25vw, 100vh)) / 2)
+  );
+  transform-origin: 0 0;
+  overflow: hidden;
+  background: radial-gradient(circle at var(--px) var(--py), var(--c1) 0%, var(--c2) 38%, #04060b 100%);
+}
+
+.photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Placeholder art, shown only while a photograph is missing. */
+.rays {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.num {
+  position: absolute;
+  right: 3em;
+  top: 1em;
+  font-size: 18em;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: rgba(255, 255, 255, 0.05);
+}
+.shot {
+  position: absolute;
+  left: 3em;
+  top: 5em;
+  max-width: 30em;
+  font-size: 1.05em;
+  line-height: 1.5;
+  color: rgba(243, 246, 248, 0.62);
+}
+.shot b {
+  display: block;
+  margin-bottom: 0.5em;
+  font-family: var(--mono-font), ui-monospace, monospace;
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--brand-yellow);
+}
+.bezel {
+  position: absolute;
+  border: 0.35em solid #0a0d14;
+  outline: 0.08em solid rgba(255, 255, 255, 0.28);
+  border-radius: 0.5em;
+  box-shadow: 0 0 6em rgba(63, 182, 178, 0.35);
+}
+.bezel span {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 0.9em);
+  font-family: var(--mono-font), ui-monospace, monospace;
+  font-size: 0.75em;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(243, 246, 248, 0.55);
+}
+
+/* Final card */
+.end {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  background: linear-gradient(135deg, #5bb9c4 0%, #3f8fb8 45%, #2a62a6 100%);
+}
+/* The scene is wider than a portrait screen, so the card shrinks to stay inside it. */
+.endInner {
+  font-size: calc(var(--fit, 1) * 1em);
+}
+.endInner :is(svg, img) {
+  width: 9em;
+  height: auto;
+  margin-inline: auto;
+}
+.endInner h2 {
+  margin-top: 0.25em;
+  font-size: 6.2em;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.endInner p {
+  margin-top: 0.6em;
+  font-size: 1.35em;
+  opacity: 0.9;
+}
+.btns {
+  margin-top: 2em;
+  display: flex;
+  gap: 1em;
+  justify-content: center;
+}
+/* Size only: the colours and the hover are the site's buttons (`.btn` in index.css). */
+.btn {
+  --btn-line-width: 0.1em;
+  padding: 0.8em 1.6em;
+  border-radius: 99em;
+  font-size: 1.1em;
+  font-weight: 600;
+}
+
+/* Interface over the film */
+.hud {
+  position: absolute;
+  z-index: 20;
+  pointer-events: none;
+}
+/* Darkens the lower part of the photograph so the caption stays readable. */
+.shade {
+  position: absolute;
+  inset: 0 0 var(--cut) 0;
+  z-index: 10;
+  pointer-events: none;
+  background:
+    linear-gradient(to top, rgba(5, 8, 15, 0.82) 0%, rgba(5, 8, 15, 0.45) 28%, rgba(5, 8, 15, 0) 58%),
+    linear-gradient(to right, rgba(5, 8, 15, 0.35) 0%, rgba(5, 8, 15, 0) 55%);
+}
+.captions {
+  left: clamp(20px, 5vw, 72px);
+  right: 80px;
+  bottom: calc(var(--foot) + clamp(56px, 11vh, 120px));
+}
+.cap {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  max-width: 640px;
+  opacity: 0;
+}
+.cap:first-child {
+  opacity: 1;
+}
+.kicker {
+  margin-bottom: 14px;
+  font-family: var(--mono-font), ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.2em;
+  color: var(--brand-teal);
+}
+.cap h1,
+.cap h2 {
+  font-size: clamp(44px, 8vw, 112px);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+  text-shadow: 0 4px 40px rgba(0, 0, 0, 0.6);
+}
+.cap p {
+  margin-top: 16px;
+  max-width: 30em;
+  font-size: clamp(16px, 1.6vw, 21px);
+  line-height: 1.45;
+  color: rgba(243, 246, 248, 0.88);
+  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.7);
+}
+/* Chapter dots. Each is a button larger than the dot it draws, so it is easy to hit. */
+.rail {
+  right: 10px;
+  top: calc((100vh - var(--cut)) / 2);
+  transform: translateY(-50%);
+  display: grid;
+}
+.rail button {
+  position: relative;
+  width: 32px;
+  /* However many scenes the film has, its dots stay between the header and the buttons. */
+  height: min(26px, calc((100vh - var(--cut) - 260px) / var(--dots)));
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 99px;
+}
+.rail button::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 0 1px rgba(5, 8, 15, 0.35);
+  transition:
+    transform 0.25s,
+    background-color 0.25s;
+}
+.rail button[data-on="true"]::before {
+  background: var(--brand-yellow);
+  transform: scale(1.6);
+}
+.rail button:focus-visible {
+  outline: 2px solid var(--brand-yellow);
+  outline-offset: -2px;
+}
+/* The chapter's name, shown beside its dot while it is pointed at. */
+.rail button span {
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  padding: 6px 10px;
+  border-radius: 99px;
+  font-family: var(--mono-font), ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #f3f6f8;
+  background: rgba(5, 8, 15, 0.7);
+  opacity: 0;
+  transform: translate(6px, -50%);
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+.rail button:focus-visible span {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+@media (hover: hover) {
+  .rail button:hover::before {
+    background: #fff;
+    transform: scale(1.6);
+  }
+  .rail button[data-on="true"]:hover::before {
+    background: var(--brand-yellow);
+  }
+  .rail button:hover span {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+}
+
+
+.controls {
+  right: 18px;
+  bottom: calc(var(--foot) + 16px);
+  display: flex;
+  gap: 8px;
+}
+.skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  pointer-events: auto;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 99px;
+  font-family: var(--mono-font), ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #fff;
+  background: rgba(5, 8, 15, 0.45);
+  backdrop-filter: blur(8px);
+  transition:
+    border-color 0.2s,
+    background-color 0.2s,
+    color 0.2s;
+}
+.skip svg {
+  width: 14px;
+  height: 14px;
+}
+/* On a phone the film moves under these two the whole way down, and blurring what is
+   behind a button has to be done again for every frame of it. A darker fill reads the same. */
+@media (pointer: coarse) {
+  .skip {
+    background: rgba(5, 8, 15, 0.66);
+    backdrop-filter: none;
+  }
+}
+.skip:hover {
+  border-color: var(--brand-yellow);
+  background: rgba(5, 8, 15, 0.7);
+  color: #fff;
+}
+.skip:focus-visible {
+  outline: 2px solid var(--brand-yellow);
+  outline-offset: 3px;
+}
+
+.hint {
+  left: 50%;
+  bottom: calc(var(--foot) + 22px);
+  transform: translateX(-50%);
+  font-family: var(--mono-font), ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.22em;
+  white-space: nowrap;
+  color: rgba(243, 246, 248, 0.6);
+}
+
+/* On a narrow screen the two buttons take the bottom line, so the hint sits above them. */
+@media (max-width: 640px) {
+  .hint {
+    left: clamp(20px, 5vw, 72px);
+    bottom: calc(var(--foot) + 66px);
+    transform: none;
+  }
+  .controls {
+    left: clamp(20px, 5vw, 72px);
+    right: auto;
+  }
+
+}
+
+/* A phone's bars come and go as the page is scrolled. What stands over the film then glides
+   to its new place instead of hopping there in one frame. */
+.captions,
+.controls,
+.more {
+  transition: bottom 0.3s ease;
+}
+.rail {
+  transition: top 0.3s ease;
+}
+
+/* Shown on the logo card: the film has ended, the page continues below. */
+.more {
+  left: 50%;
+  bottom: calc(var(--foot) + clamp(18px, 4vh, 40px));
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  pointer-events: auto;
+  font-family: var(--mono-font), ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #fff;
+  border-radius: 12px;
+}
+.more span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  border-radius: 50%;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.more svg {
+  width: 18px;
+  height: 18px;
+}
+.more:hover span {
+  background: #fff;
+  color: #14325c;
+}
+.more:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+@keyframes more-nudge {
+  0%,
+  100% {
+    transform: translateY(-3px);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
+/* The arrow moves only while it can be seen: the film on screen and at its end. Left running
+   for ever (it was), it made every frame of the whole page below cost a third more on a
+   phone, hidden or not: the browser cannot skip an animation it was told never ends. */
+@media (prefers-reduced-motion: no-preference) {
+  .section[data-live="true"] .more[data-on="true"] svg {
+    animation: more-nudge 1.6s ease-in-out infinite;
+  }
+}

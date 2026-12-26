@@ -1,0 +1,42 @@
+# dependencies
+node_modules
+
+# build output
+dist
+dist-ssr
+
+# local settings and secrets (keys go in .env.local, never in the repo)
+.env*
+*.local
+# .env itself holds no secret, only the site's public address, and the build needs it
+!.env
+# the list of settings to fill in, with no values
+!.env.example
+
+# pictures deleted from the media library, kept on this computer only
+deleted-media
+
+# source material and drafts; kept on this computer only
+content/collected-data.md
+content/behance
+content/gowaak-cover
+content/profiles
+hero/v2
+
+# hosting
+.vercel
+.firebase
+
+# logs
+*.log
+
+# editors and OS
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+Thumbs.db
+
+# tailored CVs; kept on this computer only
+content/cv/uiux.html
+content/cv/Fares-Karm-CV-UIUX.pdf

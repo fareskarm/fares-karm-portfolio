@@ -1,0 +1,77 @@
+/* Index: a line of the list. An accent line is drawn along its bottom while it is the one
+   the card beside the list is showing. Only where that card is: on a phone there is none. */
+.line {
+  position: relative;
+}
+@media (min-width: 48rem) {
+  .line::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 1px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .line[data-on="true"]::after {
+    transform: none;
+  }
+}
+
+/* Index: what the card beside the list shows, arriving. */
+@keyframes stage-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+.stageIn {
+  animation: stage-in 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Reel: the line of cards runs from edge to edge of the screen, but its first card starts
+   where the column does, and a card that snaps into place stops there too. The percentage
+   is of the rail's own width, so the scrollbar of the page does not shift it. */
+.rail {
+  --edge: 1rem;
+  padding-inline: var(--edge);
+  scroll-padding-inline: var(--edge);
+  scrollbar-width: none;
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+@media (min-width: 40rem) {
+  .rail {
+    --edge: max(1.5rem, calc(50% - 34.5rem));
+  }
+}
+
+/* Mosaic: the name of a project lies over the foot of its picture, on a shade dark enough
+   for white words on any cover. It shows when the tile is pointed at or reached by the
+   keyboard; where nothing can point (a phone), it is always there. */
+.veil {
+  background: linear-gradient(to top, rgb(0 0 0 / 0.84), rgb(0 0 0 / 0.5) 55%, transparent);
+  opacity: 0;
+  transition: opacity 0.35s ease-out;
+}
+.tile:hover .veil,
+.tile:focus-visible .veil {
+  opacity: 1;
+}
+@media (hover: none) {
+  .veil {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line::after,
+  .veil {
+    transition: none;
+  }
+  .stageIn {
+    animation: none;
+  }
+}

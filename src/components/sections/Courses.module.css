@@ -1,0 +1,35 @@
+/* A line of the courses index. */
+.row {
+  position: relative;
+}
+/* An accent line drawn along the bottom of the line that is pointed at. */
+.row::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.row:hover::after {
+  transform: none;
+}
+.rowText {
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.row:hover .rowText {
+  transform: translateX(0.75rem);
+}
+.row:hover > :global(.year-outline) {
+  color: var(--fg);
+  -webkit-text-stroke-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row::after,
+  .rowText {
+    transition: none;
+  }
+}

@@ -1,0 +1,154 @@
+/* "Rising columns": the box the columns of tiles rise through. Its top and bottom fade
+   out, so a tile does not pop in or out at an edge. */
+.box {
+  height: 24rem;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+}
+@media (min-width: 48rem) {
+  .box {
+    height: 34rem;
+  }
+}
+
+/* A column holds its list twice: rising by half its height lands on an identical picture.
+   The strip speed of Effects (index.css, [data-strip]) is followed here by hand: the
+   columns are not strips, and the rules that lay a still strip out would undo them. */
+@keyframes rise {
+  to {
+    transform: translateY(-50%);
+  }
+}
+.col {
+  animation: rise 64s linear infinite;
+}
+.col:nth-child(even) {
+  animation-direction: reverse;
+  animation-duration: 82s;
+}
+.col:hover,
+.box[data-run="false"] .col {
+  animation-play-state: paused;
+}
+
+:global([data-strip="slow"]) .col {
+  animation-duration: 110s;
+}
+:global([data-strip="fast"]) .col {
+  animation-duration: 36s;
+}
+
+/* Set to stand still, in Effects or by the visitor's device: the box opens to its full
+   height and each column shows its list once. The headline, which sat at the middle of
+   the box, now starts with it and stays in view while the long list is read. */
+:global([data-strip="still"]) .box {
+  height: auto;
+  mask-image: none;
+}
+@media (min-width: 48rem) {
+  .side {
+    align-self: center;
+  }
+  :global([data-strip="still"]) .side {
+    position: sticky;
+    top: 7rem;
+    align-self: start;
+  }
+}
+@media (min-width: 48rem) and (prefers-reduced-motion: reduce) {
+  .side {
+    position: sticky;
+    top: 7rem;
+    align-self: start;
+  }
+}
+:global([data-strip="still"]) .col {
+  animation: none;
+}
+:global([data-strip="still"]) .col > ul[aria-hidden] {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .box {
+    height: auto;
+    mask-image: none;
+  }
+  .col {
+    animation: none;
+  }
+  .col > ul[aria-hidden] {
+    display: none;
+  }
+}
+
+/* "Big names": every name is led by a dot, the first too, so the line and its copy are the
+   same width and the loop has no seam. */
+.name {
+  white-space: nowrap;
+}
+.name::before {
+  content: "";
+  display: inline-block;
+  width: 0.16em;
+  height: 0.16em;
+  margin-inline: 0.42em;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: middle;
+}
+
+/* A line of big names is several times as long as a strip of tiles, so it is given
+   longer to go round: the names pass at the pace the tiles do. The three speeds of
+   Effects are kept in the same proportion. */
+:global([data-strip="slow"]) .names :global(.strip-row) {
+  animation-duration: calc(var(--tiles, 14) * 21.4s);
+}
+:global([data-strip="fast"]) .names :global(.strip-row) {
+  animation-duration: calc(var(--tiles, 14) * 7.1s);
+}
+
+/* A moving line keeps its full length: it must not be squeezed into the screen. */
+.line {
+  flex-shrink: 0;
+}
+
+/* Standing still, the names wrap onto as many lines as they need, smaller, and a line no
+   longer opens with a dot of its own. To wrap, a line has to be let shrink to the screen. */
+:global([data-strip="still"]) .line {
+  flex-shrink: 1;
+  min-width: 0;
+}
+:global([data-strip="still"]) .names {
+  font-size: 1.875rem;
+}
+:global([data-strip="still"]) .name {
+  white-space: normal;
+}
+:global([data-strip="still"]) .name:first-child::before {
+  display: none;
+}
+@media (min-width: 48rem) {
+  :global([data-strip="still"]) .names {
+    font-size: 3rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .line {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .names {
+    font-size: 1.875rem;
+  }
+  .name {
+    white-space: normal;
+  }
+  .name:first-child::before {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) and (min-width: 48rem) {
+  .names {
+    font-size: 3rem;
+  }
+}

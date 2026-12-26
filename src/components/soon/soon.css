@@ -1,0 +1,363 @@
+/* The coming-soon page (components/ComingSoon.tsx and components/soon). Every design is one
+   <main class="soon">: a whole screen at least, its pieces stacked in a column, and nothing
+   of it reaching past its edges. The ground is always dark or the brand's blue, so the words
+   are white whatever look the site wears. */
+.soon {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  overflow: hidden;
+  color: #fff;
+}
+
+/* ---- Circle: the rings breathe ---- */
+.soon-ring {
+  opacity: var(--o);
+  animation: soon-ring 6s ease-in-out infinite;
+}
+@keyframes soon-ring {
+  50% {
+    transform: scale(1.045);
+    opacity: calc(var(--o) * 0.55);
+  }
+}
+
+/* ---- Tape and Big type: a line of words that runs for ever. It holds its words twice,
+   so moving by half its width lands on the same picture. ---- */
+.soon-run {
+  display: flex;
+  width: max-content;
+  animation: soon-run 70s linear infinite;
+}
+.soon-run > span {
+  flex: none;
+  white-space: pre;
+}
+.soon-back {
+  animation-direction: reverse;
+}
+@keyframes soon-run {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.soon-tape {
+  position: relative;
+  flex: none;
+  width: 114vw;
+  margin: 3.5vw 0 3.5vw -7vw;
+  padding: 0.95em 0;
+  overflow: hidden;
+  background: var(--brand-yellow);
+  color: var(--brand-navy);
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 2.1vw, 1.7rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.65);
+}
+/* On a short screen the tape keeps less room to itself. */
+@media (max-height: 760px) {
+  .soon-tape {
+    margin-block: 2vw;
+  }
+}
+/* The striped edges of a warning tape. */
+.soon-tape::before,
+.soon-tape::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: 0.36em;
+  background: repeating-linear-gradient(-45deg, var(--brand-navy) 0 0.5em, transparent 0.5em 1em);
+}
+.soon-tape::before {
+  top: 0;
+}
+.soon-tape::after {
+  bottom: 0;
+}
+.soon-big {
+  font-family: var(--font-display);
+  font-size: clamp(4.5rem, 21vh, 15rem);
+  font-weight: 800;
+  line-height: 0.84;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+}
+.soon-outline {
+  color: transparent;
+  -webkit-text-stroke: 2px var(--brand-navy);
+}
+
+/* ---- Lights off: the dark, with a hole in it where the light is ---- */
+.soon-dark {
+  background: radial-gradient(
+    circle max(27vw, 250px) at var(--x, 30%) var(--y, 55%),
+    transparent 0,
+    rgba(4, 7, 14, 0.4) 55%,
+    rgba(4, 7, 14, 0.84) 100%
+  );
+}
+
+/* ---- Artboard: the dotted table of a design tool, a selection, and a pointer at work ---- */
+.soon-dots {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.13) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+}
+.soon-pick {
+  outline: 1.5px solid #3fb6b2;
+  outline-offset: 8px;
+  animation: soon-nudge 14s ease-in-out infinite;
+}
+.soon-cursor {
+  position: absolute;
+  left: 78%;
+  top: 86%;
+  z-index: 2;
+  pointer-events: none;
+  animation: soon-cursor 14s ease-in-out infinite;
+}
+/* The pointer comes to the headline, drags it a little and puts it back, has a look at the
+   links, and goes to wait in the corner. The headline moves on the same clock. */
+@keyframes soon-cursor {
+  0%,
+  100% {
+    left: 78%;
+    top: 86%;
+  }
+  16%,
+  20% {
+    left: 46%;
+    top: 36%;
+  }
+  30%,
+  36% {
+    left: 48%;
+    top: 39%;
+  }
+  46%,
+  50% {
+    left: 46%;
+    top: 36%;
+  }
+  66%,
+  72% {
+    left: 24%;
+    top: 78%;
+  }
+  88% {
+    left: 82%;
+    top: 22%;
+  }
+}
+@keyframes soon-nudge {
+  0%,
+  20%,
+  46%,
+  100% {
+    translate: 0 0;
+  }
+  30%,
+  36% {
+    translate: 14px 9px;
+  }
+}
+
+/* ---- Blueprint: drawing paper, and lines that draw themselves ---- */
+.soon-paper {
+  background-color: #123a6e;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.11) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.11) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size:
+    120px 120px,
+    120px 120px,
+    24px 24px,
+    24px 24px;
+}
+.soon-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: soon-draw 12s linear infinite;
+  animation-delay: calc(var(--i) * 0.2s);
+}
+@keyframes soon-draw {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  8%,
+  78% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  86%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+.soon-note {
+  font-family: var(--font-mono);
+  letter-spacing: 0.14em;
+  opacity: 0.6;
+}
+
+/* ---- Stuck at 99%: a small wheel that keeps turning, and each new line rising into place ---- */
+.soon-spin {
+  flex: none;
+  width: 0.85em;
+  height: 0.85em;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-top-color: var(--brand-yellow);
+  border-radius: 50%;
+  animation: soon-spin 0.8s linear infinite;
+}
+@keyframes soon-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.soon-rise {
+  animation: soon-rise 0.4s ease-out;
+}
+@keyframes soon-rise {
+  from {
+    opacity: 0;
+    translate: 0 0.5em;
+  }
+}
+
+/* ---- Door sign: it hangs from the nail, and turns over ---- */
+.soon-hung {
+  transform-origin: 50% 7px;
+  transform: rotate(4deg);
+  perspective: 900px;
+}
+.soon-board {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.3, 1.35, 0.5, 1);
+}
+.soon-board.is-turned {
+  transform: rotateY(180deg);
+}
+.soon-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  border-radius: 1.25rem;
+  background: var(--brand-yellow);
+  color: var(--brand-navy);
+  text-align: center;
+  box-shadow:
+    inset 0 0 0 0.5rem var(--brand-yellow),
+    inset 0 0 0 0.62rem var(--brand-navy),
+    0 30px 50px -20px rgba(5, 8, 15, 0.65);
+  backface-visibility: hidden;
+}
+.soon-face-back {
+  background: #081226;
+  color: var(--brand-yellow);
+  transform: rotateY(180deg);
+  box-shadow:
+    inset 0 0 0 0.5rem #081226,
+    inset 0 0 0 0.62rem var(--brand-yellow),
+    0 30px 50px -20px rgba(5, 8, 15, 0.65);
+}
+.soon-face b {
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 7vw, 2.6rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.soon-face small {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+/* ---- The knight's ride (components/soon/rider.ts) ---- */
+.soon-ride {
+  touch-action: manipulation;
+}
+.ride-ink {
+  fill: #fff;
+}
+.ride-far {
+  fill: #b7cdea;
+}
+.ride-acc {
+  fill: var(--brand-yellow);
+}
+.ride-hole {
+  fill: #0c1d3a;
+}
+.ride-soft {
+  fill: #fff;
+}
+.ride-tack {
+  fill: none;
+  stroke: #0c1d3a;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+.ride-visor {
+  stroke: #0c1d3a;
+  stroke-width: 16;
+  stroke-linecap: round;
+}
+.ride-line {
+  stroke: rgba(255, 255, 255, 0.7);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.ride-mark {
+  stroke: rgba(255, 255, 255, 0.3);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.ride-rail {
+  stroke: #fff;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.ride-word {
+  fill: #0c1d3a;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+/* A visitor who asked for less motion gets every design standing still. */
+@media (prefers-reduced-motion: reduce) {
+  .soon-ring,
+  .soon-run,
+  .soon-pick,
+  .soon-cursor,
+  .soon-spin,
+  .soon-rise {
+    animation: none;
+  }
+  .soon-line {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

@@ -1,0 +1,205 @@
+/* Each track has one tone, used by its rings on the dial and its swatch in the list. */
+.education {
+  --tone: var(--muted);
+}
+.scouting {
+  --tone: var(--accent);
+}
+.studios {
+  --tone: var(--fg);
+}
+
+.dial {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* A year name at nine or three o'clock may reach a little past the drawing. */
+  overflow: visible;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  /* A finger moving up or down on the dial still scrolls the page. */
+  touch-action: pan-y;
+}
+
+/* The whole length of a role, faint: what the hand has not reached yet. */
+.base,
+.arc {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: var(--ring);
+  stroke-linecap: round;
+  transition: opacity 0.3s;
+}
+.base {
+  opacity: 0.3;
+}
+/* Unseen, wider than the ring: what the pointer actually lands on. */
+.hit {
+  fill: none;
+  stroke: transparent;
+  pointer-events: stroke;
+}
+/* The part of a role that is on hold. */
+.hold {
+  opacity: 0.55;
+}
+/* The part the hand has passed. Its length is set from the script. */
+.arc {
+  stroke-dasharray: 1;
+}
+.arc[data-show="false"] {
+  opacity: 0;
+}
+.dial[data-focus] .arc:not([data-hot]),
+.dial[data-focus] .base:not([data-hot]) {
+  opacity: 0.12;
+}
+.dial[data-focus] .arc[data-show="false"] {
+  opacity: 0;
+}
+.dial[data-focus] .base[data-hot] {
+  opacity: 0.5;
+}
+
+/* The card that names the ring under the pointer. */
+.tip {
+  position: absolute;
+  z-index: 5;
+  width: max-content;
+  max-width: 15rem;
+  border: 1px solid var(--line);
+  border-radius: 0.875rem;
+  background:
+    linear-gradient(135deg, var(--glass-sheen), transparent 46%),
+    color-mix(in srgb, var(--surface) 90%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+  padding: 0.7rem 0.9rem;
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    0 14px 40px -18px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.18s,
+    transform 0.18s;
+}
+.tip[data-show="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+.tick {
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+.yearLabel {
+  fill: var(--muted);
+  font-family: var(--mono-font), ui-monospace, monospace;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.mark {
+  stroke: var(--bg);
+  opacity: 0.3;
+  transition: opacity 0.3s;
+}
+.mark[data-on="true"] {
+  opacity: 1;
+}
+
+.hand line {
+  stroke: var(--fg);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.hand circle {
+  fill: var(--fg);
+  stroke: var(--bg);
+  stroke-width: 3;
+}
+
+.hub {
+  fill: var(--surface);
+  stroke: var(--line);
+}
+.year {
+  fill: var(--fg);
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-variant-numeric: tabular-nums;
+}
+
+.swatch {
+  display: block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 999px;
+  border: 3px solid var(--tone);
+}
+
+/* A role in the list. The list stays as it is while the hand turns; only pointing
+   at a role, here or on the dial, marks its title. */
+.title {
+  transition: color 0.25s;
+}
+.row[data-hot] .title {
+  color: var(--accent);
+}
+
+.chip {
+  display: inline-block;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  padding: 0.2rem 0.6rem;
+  font-family: var(--mono-font), ui-monospace, monospace;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.row[data-state="on"] .chip {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+}
+.row[data-state="paused"] .chip {
+  border-style: dashed;
+  border-color: var(--fg);
+  color: var(--fg);
+}
+
+/* A festival number in the list. Solid: he led it. Outline: he supervised it. */
+.festival {
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border-radius: 999px;
+  border: 1.5px solid var(--accent);
+  font-family: var(--mono-font), ui-monospace, monospace;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+.festival[data-kind="led"] {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.slider {
+  width: 100%;
+  height: 1.5rem;
+  accent-color: var(--accent);
+  cursor: pointer;
+}

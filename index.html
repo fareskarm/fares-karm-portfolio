@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fares Karm — Senior Multidisciplinary Designer</title>
+    <meta
+      name="description"
+      content="Fares Karm is a senior multidisciplinary designer in Egypt working across branding, UI/UX, graphics and video."
+    />
+    <meta name="author" content="Fares Karm" />
+    <meta name="theme-color" content="#05080f" />
+    <!-- The card a link to the site shows on WhatsApp, LinkedIn, Facebook and X: public/og.jpg,
+         made by `npm run share`. Those services need the full address of the picture, so
+         VITE_SITE_URL in .env must hold the site's address once the domain is bought. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Fares Karm" />
+    <meta property="og:title" content="Fares Karm — Senior Multidisciplinary Designer" />
+    <meta
+      property="og:description"
+      content="Branding, UI/UX, graphics and video, from the first sketch to the launch campaign. Based in Giza, Egypt."
+    />
+    <meta property="og:url" content="%VITE_SITE_URL%/" />
+    <meta property="og:image" content="%VITE_SITE_URL%/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Fares Karm, Senior Multidisciplinary Designer. Be Different." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="%VITE_SITE_URL%/og.jpg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Runs before the page is painted, from the copy of the published site this browser
+         kept from the last visit (none on a first visit: then the look is the device's and
+         the photographs are the ones the site was built with).
+         The look: a site set to dark only or light only opens in it; with both, a visitor's
+         own choice comes first, then what the site is set to open in, then the device. So
+         nobody sees a flash of the other look.
+         The photographs: the first three of the hero film are fetched before the site's
+         script runs. The first screen shows the first one, the second inside its portal and
+         the third inside that. -->
+    <script>
+      (function () {
+        var saved = null;
+        try {
+          saved = JSON.parse(localStorage.getItem("fk:published") || "null");
+        } catch (e) {}
+        var page = (saved && saved.page) || {};
+
+        try {
+          var look = page.look || {};
+          var t = look.modes === "dark" || look.modes === "light" ? look.modes : localStorage.getItem("theme");
+          if (t !== "light" && t !== "dark") t = look.first === "light" || look.first === "dark" ? look.first : "";
+          if (!t) t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+          document.documentElement.dataset.theme = t;
+        } catch (e) {}
+
+        // The dashboard has no hero film.
+        if (location.pathname.indexOf("/control") === 0) return;
+        var photos = ["/hero/scene-01.webp", "/hero/scene-02.webp", "/hero/scene-03.webp"];
+        var scenes = saved && saved.hero && saved.hero.scenes;
+        if (scenes && scenes.length) {
+          photos = scenes
+            .filter(function (scene) {
+              return scene && !scene.hidden && scene.photo;
+            })
+            .slice(0, 3)
+            .map(function (scene) {
+              return scene.photo;
+            });
+        }
+        photos.forEach(function (href, index) {
+          var link = document.createElement("link");
+          link.rel = "preload";
+          link.as = "image";
+          link.href = href;
+          if (index === 0) link.fetchPriority = "high";
+          document.head.appendChild(link);
+        });
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

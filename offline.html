@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>No internet · Fares Karm</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#05080f" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- The page the browser keeps from a visit and shows when the internet is gone
+         (scripts/offline-worker.ts writes the worker that keeps it). It opens in the same
+         look as the site: the one the site is set to, the visitor's own choice, or the device's. -->
+    <script>
+      (function () {
+        try {
+          var saved = JSON.parse(localStorage.getItem("fk:published") || "null");
+          var look = (saved && saved.page && saved.page.look) || {};
+          var t = look.modes === "dark" || look.modes === "light" ? look.modes : localStorage.getItem("theme");
+          if (t !== "light" && t !== "dark") t = look.first === "light" || look.first === "dark" ? look.first : "";
+          if (!t) t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+          document.documentElement.dataset.theme = t;
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #05080f;
+      }
+      html[data-theme="light"],
+      html[data-theme="light"] body {
+        background: #f5f6f7;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="offline" class="of-page"></main>
+    <script type="module" src="/src/offline/main.ts"></script>
+  </body>
+</html>
