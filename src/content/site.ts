@@ -66,6 +66,7 @@ export const contact = {
   links: [
     { label: "Behance", href: "https://www.behance.net/fareskarm" },
     { label: "LinkedIn", href: "https://www.linkedin.com/in/abdelkaderali" },
+    { label: "GitHub", href: "https://github.com/fareskarm" },
     { label: "YouTube", href: "https://www.youtube.com/@faresk-32" },
     { label: "Instagram", href: "https://www.instagram.com/fares_k23/" },
     { label: "e3mel", href: "https://e3mel.com/creator/fars.krm?src=cr_bio" },
