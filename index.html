@@ -34,9 +34,10 @@
          The look: a site set to dark only or light only opens in it; with both, a visitor's
          own choice comes first, then what the site is set to open in, then the device. So
          nobody sees a flash of the other look.
-         The photographs: the first three of the hero film are fetched before the site's
-         script runs. The first screen shows the first one, the second inside its portal and
-         the third inside that. -->
+         The photograph: the first one of the hero film is fetched before the site's script
+         runs, in its lighter copy when it has one (scripts/light-pictures.ts writes the two
+         lists in). It is not put before the script and the styles: on a slow line the words
+         come first, and the preloader covers the wait for it. The hero brings the others itself. -->
     <script>
       (function () {
         var saved = null;
@@ -55,26 +56,23 @@
 
         // The dashboard has no hero film.
         if (location.pathname.indexOf("/control") === 0) return;
-        var photos = ["/hero/scene-01.webp", "/hero/scene-02.webp", "/hero/scene-03.webp"];
+        var photo = __FIRST_PHOTO__;
+        var light = __LIGHT_PHOTOS__;
         var scenes = saved && saved.hero && saved.hero.scenes;
         if (scenes && scenes.length) {
-          photos = scenes
-            .filter(function (scene) {
-              return scene && !scene.hidden && scene.photo;
-            })
-            .slice(0, 3)
-            .map(function (scene) {
-              return scene.photo;
-            });
+          var first = scenes.filter(function (scene) {
+            return scene && !scene.hidden && scene.photo;
+          })[0];
+          photo = first ? first.photo : "";
         }
-        photos.forEach(function (href, index) {
-          var link = document.createElement("link");
-          link.rel = "preload";
-          link.as = "image";
-          link.href = href;
-          if (index === 0) link.fetchPriority = "high";
-          document.head.appendChild(link);
-        });
+        if (!photo) return;
+        var link = document.createElement("link");
+        link.rel = "preload";
+        link.as = "image";
+        // A browser that cannot read the copy passes this over, and the hero asks for the photograph.
+        if (light[photo]) link.type = "image/avif";
+        link.href = light[photo] || photo;
+        document.head.appendChild(link);
       })();
     </script>
   </head>

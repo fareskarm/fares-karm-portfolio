@@ -1,3 +1,4 @@
+import Picture from "@/components/Picture";
 import { useEffect, useRef } from "react";
 import LogoMark from "@/components/LogoMark";
 import { useContent } from "@/content/store";
@@ -81,13 +82,15 @@ export default function Portrait({ src, alt, name, place }: Props) {
         <Mark />
       </div>
       <div className={styles.cut}>
-        <img
+        <Picture
           data-pointer-lens
           className={styles.person}
           src={src}
           alt={alt}
           width={1100}
           height={1501}
+          sizes="(min-width: 48rem) 30rem, 24rem"
+          loading="lazy"
           decoding="async"
         />
       </div>

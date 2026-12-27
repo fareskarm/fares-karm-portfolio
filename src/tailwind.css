@@ -1,0 +1,36 @@
+/* What the utilities are made with, shared by the site (index.css) and the dashboard
+   (control/control.css). Nothing here is a style by itself. */
+
+/* `dark:` utilities follow the site's own switch, not only the device setting. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* A screen with little height: a laptop with its bars, a phone in a browser. The pages that
+   must stay one screen (coming soon, sign-in) give up what they can do without here. A
+   narrow screen stacks everything, so it runs out of height sooner. */
+@custom-variant short {
+  @media (max-height: 760px), (max-width: 63.99rem) and (max-height: 900px) {
+    @slot;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --font-sans: var(--body-font), system-ui, sans-serif;
+  --font-display: var(--display-font), system-ui, sans-serif;
+  --font-mono: var(--mono-font), ui-monospace, monospace;
+}
+
+/* The room above and below a section of the page (--section-room, index.css). */
+@utility section-y {
+  padding-block: var(--section-room);
+}
+@utility section-t {
+  padding-top: var(--section-room);
+}
+@utility section-b {
+  padding-bottom: var(--section-room);
+}

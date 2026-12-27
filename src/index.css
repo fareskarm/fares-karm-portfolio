@@ -1,15 +1,8 @@
-@import "tailwindcss";
-
-/* `dark:` utilities follow the site's own switch, not only the device setting. */
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-/* A screen with little height: a laptop with its bars, a phone in a browser. The pages that
-   must stay one screen (coming soon, sign-in) give up what they can do without here. A
-   narrow screen stacks everything, so it runs out of height sooner. */
-@custom-variant short {
-  @media (max-height: 760px), (max-width: 63.99rem) and (max-height: 900px) {
-    @slot;
-  }
-}
+/* The utilities the site itself uses. The dashboard's are in its own stylesheet
+   (control/control.css), so a visitor never downloads them. */
+@import "tailwindcss" source("./");
+@import "./tailwind.css";
+@source not "./control";
 
 :root {
   /* The fonts and colours below are only what shows before the script runs: the real
@@ -78,18 +71,6 @@
   --backdrop: 0.8;
 }
 
-@theme inline {
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-fg: var(--fg);
-  --color-muted: var(--muted);
-  --color-line: var(--line);
-  --color-accent: var(--accent);
-  --font-sans: var(--body-font), system-ui, sans-serif;
-  --font-display: var(--display-font), system-ui, sans-serif;
-  --font-mono: var(--mono-font), ui-monospace, monospace;
-}
-
 body {
   background: var(--bg);
   color: var(--fg);
@@ -108,15 +89,6 @@ body {
    with the screen: 56px on a phone, 80px on a laptop, 88px at most. */
 :root {
   --section-room: clamp(3.5rem, 2.6rem + 3vw, 5.5rem);
-}
-@utility section-y {
-  padding-block: var(--section-room);
-}
-@utility section-t {
-  padding-top: var(--section-room);
-}
-@utility section-b {
-  padding-bottom: var(--section-room);
 }
 
 @layer base {

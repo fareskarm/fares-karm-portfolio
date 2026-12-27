@@ -1,3 +1,10 @@
+/* Every utility of the site and the dashboard together: the dashboard shows parts of the
+   site too, and in one sheet they all stay in the right order. Loaded only at /control. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source("../");
+@import "../tailwind.css";
+
 /* The dashboard wears the site's identity: the same colours, fonts, pills and buttons.
    Only what a working tool needs and the site has no use for is added here. */
 

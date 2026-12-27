@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Arrow, PlayBadge } from "@/components/icons";
+import Picture from "@/components/Picture";
 import SampleTag from "@/components/SampleTag";
 import { whoPrefix, type Project } from "@/content/projects";
 import { viewLabel } from "./list";
@@ -32,11 +33,12 @@ function ProjectCard({ project, index, total }: { project: Project; index: numbe
         className="group relative grid origin-top gap-x-8 gap-y-4 overflow-hidden gloss rounded-3xl p-3 [--glass-shadow:0_-18px_50px_-28px_rgba(0,0,0,0.55)] outline-offset-4 will-change-transform focus-visible:outline-2 focus-visible:outline-accent sm:p-4 md:grid-cols-12 md:p-5"
       >
         <div data-pointer-lens className="relative overflow-hidden rounded-2xl md:order-2 md:col-span-8">
-          <img
+          <Picture
             src={project.cover}
             alt={project.coverAlt}
             width={1280}
             height={720}
+            sizes="(min-width: 48rem) 45rem, 92vw"
             loading="lazy"
             decoding="async"
             className="aspect-video w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transition-none"

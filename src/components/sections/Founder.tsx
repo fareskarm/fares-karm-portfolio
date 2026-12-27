@@ -1,3 +1,4 @@
+import Picture from "@/components/Picture";
 import type { LinkItem } from "@/content/parts";
 import { useContent } from "@/content/store";
 
@@ -69,11 +70,12 @@ export default function Founder() {
           {founder.cover && (
           <figure className="relative md:col-span-5">
             <div data-pointer-lens className="overflow-hidden rounded-2xl border border-line bg-white">
-              <img
+              <Picture
                 src={founder.cover}
                 alt={founder.coverAlt}
                 width={1280}
                 height={720}
+                sizes="(min-width: 48rem) 28rem, 92vw"
                 loading="lazy"
                 decoding="async"
                 className="aspect-video w-full object-cover"
@@ -94,12 +96,13 @@ export default function Founder() {
         {products.map((product) => (
         <article key={product.id} className="grid items-center gap-x-8 gap-y-4 glass rounded-3xl p-3 sm:p-4 md:grid-cols-12">
           {product.cover && (
-            <img
+            <Picture
               data-pointer-lens
               src={product.cover}
               alt={product.coverAlt}
               width={1280}
               height={720}
+              sizes="(min-width: 48rem) 23rem, 92vw"
               loading="lazy"
               decoding="async"
               className="aspect-video w-full rounded-2xl object-cover md:col-span-4"

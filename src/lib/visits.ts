@@ -4,8 +4,9 @@
 //
 // Where the visits are kept: on the hosted site, in the site's database, one small
 // document a visit (the rules file lets a visitor's page write only that shape, and read
-// nothing). While developing they are kept in this browser instead, so work on the site is
-// never counted with the visitors.
+// nothing). While developing they are kept in this browser instead, and a built copy opened
+// on this computer or at a trial address counts nothing, so work on the site is never
+// counted with the visitors.
 
 import { docUrl, linked } from "./linked";
 
@@ -114,7 +115,9 @@ function send(visit: Visit) {
  */
 export function startCounting(keepDays: number): () => void {
   const hosted = linked && !import.meta.env.DEV;
-  if (!hosted && !import.meta.env.DEV) return () => {};
+  // A trial address of the host has two dashes in its name: fares-karm--test-1a2b.web.app.
+  const trial = /^(localhost|127\.0\.0\.1|\[::1\])$|--/.test(location.hostname);
+  if (!import.meta.env.DEV && (!hosted || trial)) return () => {};
   // On the hosted site the old visits are dropped from the dashboard (Analytics), which may.
   if (!hosted) pruneVisits(keepDays);
 

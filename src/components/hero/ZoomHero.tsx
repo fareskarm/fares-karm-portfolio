@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import LogoMark from "@/components/LogoMark";
 import { useContent } from "@/content/store";
+import { bring } from "@/lib/picture";
 import { drawCover, openness, outline, solid } from "./covers";
 import styles from "./ZoomHero.module.css";
 
@@ -16,6 +17,8 @@ const AUTO_PLAY_MS = 2600;
  * those around the camera, so its length never costs a phone more memory.
  */
 const KEEP_ALL = 8;
+/** How many photographs the first screen shows: the first, and the one in its portal. */
+const FIRST = 2;
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const smooth = (a: number, b: number, x: number) => {
@@ -535,50 +538,60 @@ export default function ZoomHero() {
     }
 
     // The photographs, decoded away from the page's own work so the first dive does not wait
-    // for one. The first screen shows three: the first, the one in its portal, and the one inside that.
-    if (film)
-      heroScenes.forEach((scene, j) => {
-        const img = new Image();
-        img.decoding = "async";
-        img.fetchPriority = j < 3 ? "high" : "low";
-        img.src = scene.photo!;
-        // One far down a long film is only brought here; it is unpacked when the camera comes near.
-        const here = near(j) ? img.decode() : new Promise((done, failed) => {
-          img.onload = done;
-          img.onerror = failed;
-        });
-        here.then(
-          () => {
+    // for one, each with what stands in its opening. Until a picture is here the scene shows
+    // its own colour, and the next scene shows in an opening whose cover is still coming.
+    const fetched = new Set<number>();
+    const fetchScene = (j: number) => {
+      const scene = heroScenes[j];
+      if (!alive || !scene || fetched.has(j)) return Promise.resolve();
+      fetched.add(j);
+      const photo = bring(scene.photo!, j < FIRST ? "auto" : "low", near(j)).then(
+        (img) => {
+          if (!alive) return;
+          // One far down a long film is only brought here; it is unpacked when the camera comes near.
+          packed[j] = img;
+          unpack();
+          dirty = true;
+          wake();
+        },
+        // It did not load: the scene keeps its own colour.
+        () => {},
+      );
+      const over = (scene.cover?.pictures ?? []).map((src, k) =>
+        bring(src, "low").then(
+          (img) => {
             if (!alive) return;
-            packed[j] = img;
-            unpack();
+            covers[j][k] = img;
             dirty = true;
             wake();
           },
-          // It did not load: the scene keeps its own colour.
           () => {},
-        );
-      });
-
-    // What stands in the openings. Until a picture is here the next scene shows in its place.
-    if (film)
-      heroScenes.forEach((scene, j) =>
-        scene.cover?.pictures.forEach((src, k) => {
-          const img = new Image();
-          img.decoding = "async";
-          img.fetchPriority = "low";
-          img.src = src;
-          img.decode().then(
-            () => {
-              if (!alive) return;
-              covers[j][k] = img;
-              dirty = true;
-              wake();
-            },
-            () => {},
-          );
-        }),
+        ),
       );
+      return Promise.all([photo, ...over]).then(() => {});
+    };
+    // The first screen's photographs come at once. The rest wait until the page has finished
+    // opening, so they never slow it down, then come in order, two at a time. A visitor who
+    // starts the dive before that sets them off.
+    let resting = false;
+    const fetchRest = () => {
+      if (resting || !film || !alive) return;
+      resting = true;
+      let j = FIRST;
+      const next = (): Promise<void> => (alive && j < heroScenes.length ? fetchScene(j++).then(next) : Promise.resolve());
+      void next();
+      void next();
+    };
+    let restTimer = 0;
+    const settled = () => {
+      restTimer = window.setTimeout(fetchRest, 300);
+    };
+    if (film) {
+      for (let j = 0; j < FIRST; j++) void fetchScene(j);
+      if (document.readyState === "complete") settled();
+      else window.addEventListener("load", settled, { once: true });
+      window.addEventListener("scroll", fetchRest, { passive: true, once: true });
+    }
 
     const watcher = new IntersectionObserver(([entry]) => {
       onScreen = entry.isIntersecting;
@@ -596,6 +609,9 @@ export default function ZoomHero() {
     window.addEventListener("keydown", interrupt);
     return () => {
       alive = false;
+      window.clearTimeout(restTimer);
+      window.removeEventListener("load", settled);
+      window.removeEventListener("scroll", fetchRest);
       cancelAnimationFrame(raf);
       cancelJump();
       watcher.disconnect();
