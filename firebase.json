@@ -16,7 +16,7 @@
         ]
       },
       {
-        "source": "**/*.@(webp|png|jpg|jpeg|gif|avif|svg|woff2|woff|ttf|otf|mp3|m4a|ogg|wav|pdf)",
+        "source": "**/*.@(webp|png|jpg|jpeg|gif|avif|svg|woff2|woff|ttf|otf|mp3|m4a|ogg|wav)",
         "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000" }]
       },
       {
