@@ -1,28 +1,32 @@
 // What stands at the side of the studio: the settings of whatever is picked, and only those.
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, Copy, Eye, EyeOff, Image as ImageIcon, Play, Trash2, Type } from "lucide-react";
 import {
+  ALIGNS,
   CAPTIONS,
+  END_OVERS,
   ENDS,
   FRAMES,
   GRADES,
-  INKS,
   LOOKS,
   LOOK_IDS,
   MOTIONS,
+  OVERS,
   PLACES,
+  SCENE_OVERS,
   SHAPES,
   STORIES,
-  filmWords,
+  WEIGHTS,
   type Cut,
   type FilmSettings,
   type FilmStyle,
+  type OverId,
   type SceneLayer,
 } from "@/content/hero-film";
 import type { CoverWay } from "@/content/hero-scenes";
 import type { HeroContent, SceneItem } from "@/content/parts";
-import { INK } from "@/components/hero/layers";
+import { INK, inkOf } from "@/components/hero/layers";
 import { Line, PictureField, Text } from "../../fields";
 import { inserted, moved, newId } from "../../listTools";
 import PictureTools from "../../PictureTools";
@@ -30,14 +34,14 @@ import { s } from "../../strings";
 import { Chip, Choice, Dialog, IconButton, SearchBox, Switch, TabRow } from "../../ui";
 import { Where } from "../SectionEditor";
 import { reshaped } from "./opening";
+import ColourWheel from "./ColourWheel";
 import Sample from "./Sample";
+import { OverList } from "./OverPanel";
+import { BRAND, options, small, type SetFilm } from "./overs";
 import { CutPicker, EffectPicker, Picture, SampleCard, Slider } from "./controls";
 
 const t = s.hero.studio;
 const f = s.hero.fields;
-
-/** Only the words for the choices there are, in the order they are kept in. */
-const options = (ids: readonly string[], names: Record<string, string>) => Object.fromEntries(ids.map((id) => [id, names[id]]));
 
 /** A row of tabs at the top of a panel. */
 export function Tabs<T extends string>({ label, tabs, value, onChange }: { label: string; tabs: Record<string, string>; value: T; onChange: (next: T) => void }) {
@@ -63,6 +67,7 @@ export function FilmPanel({
   tab,
   onChange,
   onShow,
+  onOver,
 }: {
   film: FilmSettings;
   shots: HTMLCanvasElement[];
@@ -71,6 +76,8 @@ export function FilmPanel({
   onChange: (patch: Partial<FilmSettings>, what: string) => void;
   /** Plays one move of the film, to see what was just picked. */
   onShow: () => void;
+  /** Takes up one of the things over the picture. */
+  onOver: (id: OverId) => void;
 }) {
   if (tab === "looks") {
     const wears = (look: FilmStyle) => (Object.keys(look) as (keyof FilmStyle)[]).every((key) => JSON.stringify(film[key]) === JSON.stringify(look[key]));
@@ -147,10 +154,14 @@ export function FilmPanel({
         onEffects={(effects) => onChange({ effects }, "effects")}
       />
     );
-  if (tab === "words") {
-    const built = filmWords({ ...film, words: { chapter: "", hint: "", play: "", pause: "", skip: "", more: "" } });
+  if (tab === "words")
     return (
       <div className="space-y-7">
+        <div>
+          <p className="text-sm font-semibold">{t.overs}</p>
+          <p className="mb-3 mt-1 text-sm leading-snug text-muted">{t.oversNote}</p>
+          <OverList ids={OVERS} film={film} search onPick={onOver} onFilm={onChange} />
+        </div>
         <Choice
           title={t.caption}
           value={film.caption}
@@ -162,32 +173,8 @@ export function FilmPanel({
         />
         <Choice title={t.place} value={film.place} options={options(PLACES, t.places)} onChange={(place) => onChange({ place }, "place")} />
         <Slider label={t.shade} value={film.shade} step={5} shown={t.percent(film.shade)} onChange={(shade) => onChange({ shade }, "shade")} />
-        <div>
-          <p className="text-sm font-semibold">{t.shows}</p>
-          <div className="mt-3 space-y-3">
-            {(Object.keys(film.show) as (keyof FilmSettings["show"])[]).map((id) => (
-              <Switch key={id} label={t.showing[id]} checked={film.show[id]} onChange={(on) => onChange({ show: { ...film.show, [id]: on } }, `show-${id}`)} />
-            ))}
-          </div>
-        </div>
-        <div>
-          <p className="text-sm font-semibold">{t.labels}</p>
-          <p className="mt-1 text-sm leading-snug text-muted">{t.labelsNote}</p>
-          <div className="mt-4 space-y-4">
-            {(Object.keys(t.labelNames) as (keyof FilmSettings["words"])[]).map((id) => (
-              <Line
-                key={id}
-                label={t.labelNames[id]}
-                value={film.words[id]}
-                example={built[id]}
-                onChange={(text) => onChange({ words: { ...film.words, [id]: text } }, `words-${id}`)}
-              />
-            ))}
-          </div>
-        </div>
       </div>
     );
-  }
   return (
     <div className="space-y-7">
       <Slider label={t.pace} hint={t.paceNote} min={0.4} max={2} step={0.05} value={film.pace} shown={t.paceUnit(film.pace.toFixed(2))} onChange={(pace) => onChange({ pace }, "pace")} />
@@ -200,8 +187,6 @@ export function FilmPanel({
 export type SceneTab = "scene" | "pieces" | "opening" | "effects";
 type SetScene = (patch: Partial<SceneItem>, what: string) => void;
 
-const small = "btn btn-line inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold outline-offset-2 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent";
-
 function SceneBasics({
   scene,
   first,
@@ -210,6 +195,7 @@ function SceneBasics({
   onMove,
   onCopy,
   onDelete,
+  words,
 }: {
   scene: SceneItem;
   first: boolean;
@@ -218,6 +204,8 @@ function SceneBasics({
   onMove: (by: number) => void;
   onCopy: () => void;
   onDelete: () => void;
+  /** The list of its words on the picture. */
+  words: ReactNode;
 }) {
   const [asking, setAsking] = useState(false);
   const time = scene.time ?? 1;
@@ -225,6 +213,10 @@ function SceneBasics({
     <div className="space-y-6">
       <Line label={t.title} value={scene.title} example={f.titleExample} onChange={(title) => onChange({ title }, "title")} />
       <Text label={t.line} rows={2} value={scene.line} onChange={(line) => onChange({ line }, "line")} />
+      <div>
+        <p className="mb-3 text-sm font-semibold">{t.oversOfScene}</p>
+        {words}
+      </div>
       <Picture label={t.photo} hint={t.photoHint} src={scene.photo} onPick={(photo) => onChange({ photo }, "photo")} />
       <Slider label={t.time} min={0.5} max={2.5} step={0.1} value={time} shown={t.times(time.toFixed(1))} onChange={(next) => onChange({ time: next === 1 ? undefined : next }, "time")} />
       <Switch label={t.hide} checked={!!scene.hidden} onChange={(on) => onChange({ hidden: on || undefined }, "hidden")} />
@@ -290,31 +282,27 @@ function PieceEditor({ layer, onChange }: { layer: SceneLayer; onChange: (patch:
       {wordy ? (
         <>
           <Text label={t.text} hint={t.textHint} rows={2} value={layer.text ?? ""} onChange={(text) => onChange({ text }, "text")} />
-          <div>
-            <p className="text-sm font-semibold">{t.ink}</p>
-            <div role="group" aria-label={t.ink} className="mt-2 flex flex-wrap gap-2">
-              {INKS.map((ink) => (
-                <button
-                  key={ink}
-                  type="button"
-                  aria-pressed={(layer.ink ?? "white") === ink}
-                  aria-label={t.inks[ink]}
-                  title={t.inks[ink]}
-                  onClick={() => onChange({ ink }, "ink")}
-                  className={`size-9 rounded-full border-2 outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent ${
-                    (layer.ink ?? "white") === ink ? "border-accent ring-2 ring-accent" : "border-line"
-                  }`}
-                  style={{ background: INK[ink] }}
-                />
-              ))}
-            </div>
-          </div>
+          <ColourWheel label={t.ink} value={inkOf(layer.ink)} swatches={BRAND} onChange={(ink) => onChange({ ink }, "ink")} />
+          <Choice title={t.weight} value={layer.weight ?? "heavy"} options={options(WEIGHTS, t.weights)} onChange={(weight) => onChange({ weight }, "weight")} />
+          {/* One line has nothing to stand against. */}
+          {layer.text?.trim().includes("\n") && (
+            <Choice title={t.align} value={layer.align ?? "center"} options={options(ALIGNS, t.aligns)} onChange={(align) => onChange({ align }, "align")} />
+          )}
         </>
       ) : (
         <>
           <Picture label={t.pieceName} src={layer.src} onPick={(src) => onChange({ src }, "src")} />
           <Choice title={t.frameOf} value={layer.frame} options={options(FRAMES, t.frames)} onChange={(frame) => onChange({ frame }, "frame")} />
-          <Choice title={t.shape} value={layer.shape} options={options(SHAPES, t.shapes)} onChange={(shape) => onChange({ shape }, "shape")} />
+          <Choice title={t.shape} value={layer.shape} options={options(SHAPES.filter((shape) => shape !== "place" || layer.ratio), t.shapes)} onChange={(shape) => onChange({ shape }, "shape")} />
+          <Choice
+            title={t.colours}
+            value={layer.tint ? "one" : "own"}
+            options={t.coloured}
+            notes={{ one: t.colouredNote }}
+            onChange={(way) => onChange({ tint: way === "one" ? INK.yellow : undefined }, "tint")}
+          >
+            {layer.tint && <ColourWheel label={t.ink} value={inkOf(layer.tint)} swatches={BRAND} onChange={(tint) => onChange({ tint }, "tint")} />}
+          </Choice>
         </>
       )}
       <Choice title={t.motion} value={layer.motion} options={options(MOTIONS, t.motions)} notes={t.motionNotes} onChange={(motion) => onChange({ motion }, "motion")} />
@@ -326,7 +314,20 @@ function PieceEditor({ layer, onChange }: { layer: SceneLayer; onChange: (patch:
   );
 }
 
-function Pieces({ layers, piece, onPick, onChange }: { layers: SceneLayer[]; piece?: string; onPick: (id?: string) => void; onChange: (next: SceneLayer[], what: string) => void }) {
+function Pieces({
+  scene,
+  piece,
+  onPick,
+  onChange,
+  onOpening,
+}: {
+  scene: SceneItem;
+  piece?: string;
+  onPick: (id?: string) => void;
+  onChange: (next: SceneLayer[], what: string) => void;
+  onOpening: () => void;
+}) {
+  const layers = scene.layers ?? [];
   const [search, setSearch] = useState("");
   const [adding, setAdding] = useState(false);
   const at = layers.findIndex((layer) => layer.id === piece);
@@ -427,6 +428,23 @@ function Pieces({ layers, piece, onPick, onChange }: { layers: SceneLayer[]; pie
           </ul>
         </>
       )}
+      {!scene.flat && (
+        <div className="mt-7">
+          <p className="text-sm font-semibold">{t.inOpening}</p>
+          <p className="mt-1 text-sm leading-snug text-muted">{t.inOpeningNote}</p>
+          <button
+            type="button"
+            onClick={onOpening}
+            className="mt-3 flex w-full items-center gap-3 rounded-xl border border-line bg-surface/50 p-1.5 text-left outline-offset-2 hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            {scene.cover?.pictures.map((src, i) => (
+              <img key={i} src={src} alt="" className="h-10 w-14 shrink-0 rounded-lg bg-[#05080f] object-cover" />
+            ))}
+            <span className="min-w-0 flex-1 truncate px-1 py-2 text-sm font-semibold">{scene.cover ? f.covers[scene.cover.opens] : t.inOpeningNext}</span>
+            <ArrowRight className="mr-2 size-4 shrink-0" aria-hidden />
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -491,6 +509,9 @@ export function ScenePanel({
   last,
   onChange,
   onPiece,
+  onOpening,
+  onOver,
+  onFilm,
   onMove,
   onCopy,
   onDelete,
@@ -503,12 +524,16 @@ export function ScenePanel({
   last: boolean;
   onChange: SetScene;
   onPiece: (id?: string) => void;
+  /** Asked for from the list of pieces: the opening's own settings. */
+  onOpening: () => void;
+  onOver: (id: OverId) => void;
+  onFilm: SetFilm;
   onMove: (by: number) => void;
   onCopy: () => void;
   onDelete: () => void;
 }) {
   if (tab === "pieces")
-    return <Pieces layers={scene.layers ?? []} piece={piece} onPick={onPiece} onChange={(layers, what) => onChange({ layers: layers.length ? layers : undefined }, `piece-${what}`)} />;
+    return <Pieces scene={scene} piece={piece} onPick={onPiece} onOpening={onOpening} onChange={(layers, what) => onChange({ layers: layers.length ? layers : undefined }, `piece-${what}`)} />;
   if (tab === "opening") return <Opening scene={scene} story={film.story} onChange={onChange} />;
   if (tab === "effects") {
     const own = !!(scene.grade || scene.effects);
@@ -531,7 +556,18 @@ export function ScenePanel({
       </Choice>
     );
   }
-  return <SceneBasics scene={scene} first={first} last={last} onChange={onChange} onMove={onMove} onCopy={onCopy} onDelete={onDelete} />;
+  return (
+    <SceneBasics
+      scene={scene}
+      first={first}
+      last={last}
+      onChange={onChange}
+      onMove={onMove}
+      onCopy={onCopy}
+      onDelete={onDelete}
+      words={<OverList ids={SCENE_OVERS} film={film} scene={scene} onPick={onOver} onFilm={onFilm} onScene={onChange} />}
+    />
+  );
 }
 
 /** The move between two scenes. */
@@ -562,10 +598,12 @@ export function EndPanel({
   hero,
   places,
   onChange,
+  onOver,
 }: {
   hero: HeroContent;
   places: { value: string; label: string }[];
   onChange: (patch: Partial<HeroContent>, what: string) => void;
+  onOver: (id: OverId) => void;
 }) {
   const e = s.hero.end;
   const setEnd = (patch: Partial<HeroContent["end"]>, what: string) => onChange({ end: { ...hero.end, ...patch } }, what);
@@ -575,6 +613,10 @@ export function EndPanel({
       <Choice title={t.endLook} value={hero.film.end} options={options(ENDS, t.endLooks)} onChange={(end) => onChange({ film: { ...hero.film, end } }, "end-look")} />
       <Line label={e.headline} value={hero.end.headline} onChange={(headline) => setEnd({ headline }, "headline")} />
       <Line label={e.line} value={hero.end.line} onChange={(line) => setEnd({ line }, "end-line")} />
+      <div>
+        <p className="mb-3 text-sm font-semibold">{t.overs}</p>
+        <OverList ids={END_OVERS} film={hero.film} onPick={onOver} onFilm={(patch, what) => onChange({ film: { ...hero.film, ...patch } }, what)} />
+      </div>
       {(["primary", "secondary"] as const).map((which) => {
         const button = hero.end[which];
         return (

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Monitor, Pause, Play, Redo2, Smartphone, Undo2, X } from "lucide-react";
-import type { SceneLayer } from "@/content/hero-film";
+import { END_OVERS, SCENE_OVERS, type OverId, type OverItem, type SceneLayer } from "@/content/hero-film";
 import type { HeroContent, SceneItem } from "@/content/parts";
 import { useDraft } from "../../draftContext";
 import { inserted, moved, newId } from "../../listTools";
@@ -9,6 +9,8 @@ import { PUBLISH } from "../../publish";
 import { s } from "../../strings";
 import { Chip, IconButton } from "../../ui";
 import { EndPanel, FilmPanel, JoinPanel, ScenePanel, Tabs, type FilmTab, type SceneTab } from "./panels";
+import OverPanel from "./OverPanel";
+import { hideOver, isHidden, spotFor } from "./overs";
 import { Picture } from "./controls";
 import { useShots } from "./useShots";
 import Stage, { type Device } from "./Stage";
@@ -23,6 +25,8 @@ type Picked =
   /** The move out of a scene. */
   | { what: "join"; id: string }
   | { what: "end" }
+  /** Something written over the picture. */
+  | { what: "over"; id: OverId }
   /** A scene that is about to be added, after another. */
   | { what: "new"; at: number };
 
@@ -131,6 +135,33 @@ export default function Studio({ start, onClose }: { start?: string; onClose: ()
     [shown, start],
   );
 
+  // ---- What is written over the picture ----
+
+  /** The scene whose words are in hand: the one the film stands on. */
+  const spoken = shown[Math.min(near, shown.length - 1)] as SceneItem | undefined;
+  const ownOf = (id: OverId) => ((SCENE_OVERS as readonly string[]).includes(id) ? spoken?.over?.[id] : undefined);
+  const itemOf = (id: OverId): OverItem => ownOf(id) ?? film.over?.[id] ?? {};
+  /** Changes one of them: in the scene that has its own, or in the whole film. */
+  const setOver = (id: OverId, patch: Partial<OverItem>, name: string) => {
+    if (spoken && ownOf(id)) return setScene(spoken.id, { over: { ...spoken.over, [id]: { ...itemOf(id), ...patch } } }, `over-${id}-${name}`);
+    edit(`over-${id}-${name}`, (now) => ({ ...now, film: { ...now.film, over: { ...now.film.over, [id]: { ...now.film.over?.[id], ...patch } } } }));
+  };
+  const setFilm = (patch: Partial<HeroContent["film"]>, name: string) => edit(name, (now) => ({ ...now, film: { ...now.film, ...patch } }));
+  const pickOver = (id: OverId) => {
+    if (picked.what !== "over" || picked.id !== id) setPicked({ what: "over", id });
+    // The film stands where it can be seen.
+    if ((END_OVERS as readonly string[]).includes(id)) {
+      if (near < shown.length) stand(shown.length);
+    } else if (id === "hint") {
+      if (near > 0) stand(0);
+    } else if (near >= shown.length) stand(shown.length - 1);
+  };
+  const toggleOver = (id: OverId) => {
+    const hidden = !isHidden(id, film, spoken);
+    if (spoken && ownOf(id)) setScene(spoken.id, hideOver(id, hidden, film, spoken).scene!, `over-${id}-hide`);
+    else setFilm(hideOver(id, hidden, film).film!, `over-${id}-hide`);
+  };
+
   // ---- Keys ----
 
   useEffect(() => {
@@ -169,7 +200,7 @@ export default function Studio({ start, onClose }: { start?: string; onClose: ()
   const here = near >= shown.length ? "end" : (shown[near]?.id ?? "end");
 
   const heading =
-    what === "film" ? t.film : what === "end" ? t.ending : what === "new" ? s.hero.newTitle : what === "join" ? t.joinTitle : scene?.title || s.hero.editTitle;
+    picked.what === "over" ? t.overNames[picked.id] : what === "film" ? t.film : what === "end" ? t.ending : what === "new" ? s.hero.newTitle : what === "join" ? t.joinTitle : scene?.title || s.hero.editTitle;
 
   return (
     <div
@@ -227,6 +258,11 @@ export default function Studio({ start, onClose }: { start?: string; onClose: ()
                 setPicked({ what: "scene", id });
               }}
               onPortal={(id, portal) => setScene(id, { portal }, "portal")}
+              over={picked.what === "over" ? picked.id : undefined}
+              spotOf={(id) => spotFor(itemOf(id), device)}
+              onOver={pickOver}
+              onSpot={(id, spot) => setOver(id, { [device]: spot }, "spot")}
+              onHideOver={toggleOver}
             />
           </div>
           <div className="border-t border-line">
@@ -298,8 +334,33 @@ export default function Studio({ start, onClose }: { start?: string; onClose: ()
               />
             )}
           </div>
-          <div key={`${what}-${scene?.id}-${what === "film" ? filmTab : sceneTab}`} className="quiet-scroll min-h-0 flex-1 overflow-y-auto px-4 py-5">
-            {what === "film" && <FilmPanel film={film} shots={shots} tab={filmTab} onChange={(patch, name) => edit(name, (now) => ({ ...now, film: { ...now.film, ...patch } }))} onShow={showHere} />}
+          <div key={`${what}-${picked.what === "over" ? picked.id : scene?.id}-${what === "film" ? filmTab : sceneTab}`} className="quiet-scroll min-h-0 flex-1 overflow-y-auto px-4 py-5">
+            {what === "film" && <FilmPanel film={film} shots={shots} tab={filmTab} onChange={setFilm} onShow={showHere} onOver={pickOver} />}
+            {picked.what === "over" && (
+              <OverPanel
+                id={picked.id}
+                hero={hero}
+                scene={spoken}
+                item={itemOf(picked.id)}
+                own={!!ownOf(picked.id)}
+                hidden={isHidden(picked.id, film, spoken)}
+                device={device}
+                onChange={(patch, name) => setOver(picked.id, patch, name)}
+                onReset={() => {
+                  if (spoken && ownOf(picked.id)) setScene(spoken.id, { over: { ...spoken.over, [picked.id]: {} } }, "over-reset");
+                  else setFilm({ over: { ...film.over, [picked.id]: undefined } }, "over-reset");
+                }}
+                onOwn={(own) => spoken && setScene(spoken.id, { over: { ...spoken.over, [picked.id]: own ? { ...film.over?.[picked.id] } : undefined } }, "over-own")}
+                onHide={() => toggleOver(picked.id)}
+                onFilm={setFilm}
+                onScene={(patch, name) => spoken && setScene(spoken.id, patch, name)}
+                onHero={(patch, name) => edit(name, (now) => ({ ...now, ...patch }))}
+                onBack={() => {
+                  setFilmTab("words");
+                  setPicked({ what: "film" });
+                }}
+              />
+            )}
             {what === "scene" && scene && (
               <ScenePanel
                 scene={scene}
@@ -310,6 +371,9 @@ export default function Studio({ start, onClose }: { start?: string; onClose: ()
                 last={at === hero.scenes.length - 1}
                 onChange={(patch, name) => setScene(scene.id, patch, name)}
                 onPiece={(id) => setPicked({ what: "scene", id: scene.id, piece: id })}
+                onOpening={() => setSceneTab("opening")}
+                onOver={pickOver}
+                onFilm={setFilm}
                 onMove={(by) => reorder(at, at + by)}
                 onCopy={() => {
                   const copy = { ...scene, id: newId("scene"), layers: scene.layers?.map((layer) => ({ ...layer, id: newId("piece") })) };
@@ -334,7 +398,7 @@ export default function Studio({ start, onClose }: { start?: string; onClose: ()
                 }}
               />
             )}
-            {what === "end" && <EndPanel hero={hero} places={places} onChange={(patch, name) => edit(name, (now) => ({ ...now, ...patch }))} />}
+            {what === "end" && <EndPanel hero={hero} places={places} onChange={(patch, name) => edit(name, (now) => ({ ...now, ...patch }))} onOver={pickOver} />}
             {picked.what === "new" && (
               <Picture
                 label={t.photo}

@@ -126,6 +126,25 @@
   color: rgba(243, 246, 248, 0.55);
 }
 
+/* What the studio moved, resized or coloured (over.ts). A place is told in parts of the screen,
+   from where the thing was built; a phone has its own. --n is the nudge that keeps it in. */
+.over {
+  --s: var(--ds, 1);
+  translate: calc(var(--dx, 0) * 100vw + var(--nx, 0px)) calc(var(--dy, 0) * 100vh + var(--ny, 0px));
+}
+.cap {
+  --wide: var(--dwide, 1);
+}
+@media (max-width: 640px) {
+  .over {
+    --s: var(--ps, 1);
+    translate: calc(var(--px, 0) * 100vw + var(--nx, 0px)) calc(var(--py, 0) * 100vh + var(--ny, 0px));
+  }
+  .cap {
+    --wide: var(--pwide, 1);
+  }
+}
+
 /* Final card */
 .end {
   display: grid;
@@ -141,21 +160,28 @@
 .endInner {
   font-size: calc(var(--fit, 1) * 1em);
 }
+.logo {
+  width: fit-content;
+  margin-inline: auto;
+  color: var(--ink, inherit);
+}
 .endInner :is(svg, img) {
-  width: 9em;
+  width: calc(9em * var(--s, 1));
   height: auto;
   margin-inline: auto;
 }
 .endInner h2 {
   margin-top: 0.25em;
-  font-size: 6.2em;
+  font-size: calc(6.2em * var(--s, 1));
+  color: var(--ink, inherit);
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.03em;
 }
 .endInner p {
   margin-top: 0.6em;
-  font-size: 1.35em;
+  font-size: calc(1.35em * var(--s, 1));
+  color: var(--ink, inherit);
   opacity: 0.9;
 }
 .btns {
@@ -163,6 +189,30 @@
   display: flex;
   gap: 1em;
   justify-content: center;
+}
+.btns[data-way="column"] {
+  flex-direction: column;
+  align-items: center;
+}
+.btns.over .btn {
+  font-size: calc(1.1em * var(--s, 1));
+}
+/* Coloured by hand: the first button is filled with the colour, the second is drawn with it. */
+.btns[style*="--ink:"] .btn:first-child {
+  --btn-bg: var(--ink);
+}
+.btns[style*="--ink-2"] .btn:first-child {
+  --btn-ink: var(--ink-2);
+}
+.btns[style*="--ink:"] .btn:nth-child(2) {
+  --btn-ink: var(--ink);
+  --btn-line: var(--ink);
+}
+.btns[data-shape="rounded"] .btn {
+  border-radius: 0.7em;
+}
+.btns[data-shape="square"] .btn {
+  border-radius: 0;
 }
 /* Size only: the colours and the hover are the site's buttons (`.btn` in index.css). */
 .btn {
@@ -205,7 +255,7 @@
   position: absolute;
   left: 0;
   bottom: 0;
-  max-width: 640px;
+  max-width: calc(640px * var(--wide));
   opacity: 0;
 }
 .cap:first-child {
@@ -286,16 +336,17 @@
 .kicker {
   margin-bottom: 14px;
   font-family: var(--mono-font), ui-monospace, monospace;
-  font-size: 12px;
+  font-size: calc(12px * var(--s, 1));
   font-weight: 600;
   line-height: 1;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--brand-teal);
+  color: var(--ink, var(--brand-teal));
 }
 .cap h1,
 .cap h2 {
-  font-size: clamp(44px, 8vw, 112px);
+  font-size: calc(clamp(44px, 8vw, 112px) * var(--s, 1));
+  color: var(--ink, inherit);
   font-weight: 800;
   line-height: 0.95;
   letter-spacing: -0.035em;
@@ -304,10 +355,16 @@
 .cap p {
   margin-top: 16px;
   max-width: 30em;
-  font-size: clamp(16px, 1.6vw, 21px);
+  font-size: calc(clamp(16px, 1.6vw, 21px) * var(--s, 1));
   line-height: 1.45;
-  color: rgba(243, 246, 248, 0.88);
+  color: var(--ink, rgba(243, 246, 248, 0.88));
   text-shadow: 0 2px 20px rgba(0, 0, 0, 0.7);
+}
+/* Letters drawn by their edge. */
+.over[data-fill="outline"] {
+  color: transparent;
+  text-shadow: none;
+  -webkit-text-stroke: max(1px, 0.018em) var(--ink, #f3f6f8);
 }
 /* Chapter dots. Each is a button larger than the dot it draws, so it is easy to hit. */
 .rail {
@@ -318,9 +375,9 @@
 }
 .rail button {
   position: relative;
-  width: 32px;
+  width: calc(32px * var(--s, 1));
   /* However many scenes the film has, its dots stay between the header and the buttons. */
-  height: min(26px, calc((100vh - var(--cut) - 260px) / var(--dots)));
+  height: min(26px * var(--s, 1), calc((100vh - var(--cut) - 260px) / var(--dots)));
   pointer-events: auto;
   cursor: pointer;
   border-radius: 99px;
@@ -330,18 +387,18 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 8px;
-  height: 8px;
-  margin: -4px 0 0 -4px;
+  width: calc(8px * var(--s, 1));
+  height: calc(8px * var(--s, 1));
+  margin: calc(-4px * var(--s, 1)) 0 0 calc(-4px * var(--s, 1));
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.55);
+  background: var(--ink, rgba(255, 255, 255, 0.55));
   box-shadow: 0 0 0 1px rgba(5, 8, 15, 0.35);
   transition:
     transform 0.25s,
     background-color 0.25s;
 }
 .rail button[data-on="true"]::before {
-  background: var(--brand-yellow);
+  background: var(--ink-2, var(--brand-yellow));
   transform: scale(1.6);
 }
 .rail button:focus-visible {
@@ -377,42 +434,133 @@
 }
 @media (hover: hover) {
   .rail button:hover::before {
-    background: #fff;
+    background: var(--ink, #fff);
     transform: scale(1.6);
   }
   .rail button[data-on="true"]:hover::before {
-    background: var(--brand-yellow);
+    background: var(--ink-2, var(--brand-yellow));
   }
   .rail button:hover span {
     opacity: 1;
     transform: translate(0, -50%);
   }
 }
-
+/* Moved to the left half, their names open to the right. */
+.rail[data-side="left"] button span {
+  right: auto;
+  left: 100%;
+}
+/* The dots' other looks. Every one is a button of the same reach. */
+.rail[data-look="rings"] button::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 calc(1.5px * var(--s, 1)) var(--ink, rgba(255, 255, 255, 0.8));
+}
+.rail[data-look="rings"] button[data-on="true"]::before {
+  background: var(--ink-2, var(--brand-yellow));
+  box-shadow: none;
+}
+.rail[data-look="dashes"] button::before {
+  width: calc(16px * var(--s, 1));
+  height: calc(3px * var(--s, 1));
+  margin: calc(-1.5px * var(--s, 1)) 0 0 calc(-8px * var(--s, 1));
+  border-radius: 2px;
+}
+.rail[data-look="dashes"] button[data-on="true"]::before {
+  transform: scaleX(1.6);
+}
+.rail[data-look="numbers"] {
+  counter-reset: chapter;
+}
+.rail[data-look="numbers"] button::before {
+  counter-increment: chapter;
+  content: counter(chapter);
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: auto;
+  height: auto;
+  margin: 0;
+  font-family: var(--mono-font), ui-monospace, monospace;
+  font-size: calc(12px * var(--s, 1));
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink, rgba(255, 255, 255, 0.7));
+  background: none !important;
+  box-shadow: none;
+  text-shadow: 0 0 6px rgba(5, 8, 15, 0.8);
+}
+.rail[data-look="numbers"] button[data-on="true"]::before {
+  color: var(--ink-2, var(--brand-yellow));
+  transform: scale(1.35);
+}
+.rail[data-look="names"] button {
+  width: auto;
+  padding-inline: 8px;
+  text-align: right;
+}
+.rail[data-look="names"][data-side="left"] button {
+  text-align: left;
+}
+.rail[data-look="names"] button::before {
+  content: none;
+}
+.rail[data-look="names"] button span {
+  position: static;
+  display: block;
+  padding: 0;
+  font-size: calc(11px * var(--s, 1));
+  color: var(--ink, rgba(255, 255, 255, 0.7));
+  background: none;
+  text-shadow: 0 0 6px rgba(5, 8, 15, 0.9);
+  opacity: 1;
+  transform: none;
+}
+.rail[data-look="names"] button[data-on="true"] span {
+  color: var(--ink-2, var(--brand-yellow));
+}
+/* In a row they start under the header, clear of the words and the buttons. */
+.rail[data-way="row"] {
+  right: auto;
+  left: 50%;
+  top: 92px;
+  transform: translateX(-50%);
+  grid-auto-flow: column;
+}
+.rail[data-way="row"] button {
+  height: calc(26px * var(--s, 1));
+}
+.rail[data-way="row"]:not([data-look="names"]) button span {
+  right: auto;
+  left: 50%;
+  top: 100%;
+  transform: translate(-50%, 4px);
+}
 
 .controls {
   right: 18px;
   bottom: calc(var(--foot) + 16px);
   display: flex;
-  gap: 8px;
+  gap: calc(8px * var(--s, 1));
+  font-weight: 600;
 }
 .skip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
+  justify-content: center;
+  gap: calc(8px * var(--s, 1));
+  padding: calc(10px * var(--s, 1)) calc(14px * var(--s, 1));
   pointer-events: auto;
   cursor: pointer;
-  border: 1px solid rgba(255, 255, 255, 0.7);
+  border: 1px solid var(--ink, rgba(255, 255, 255, 0.7));
   border-radius: 99px;
   font-family: var(--mono-font), ui-monospace, monospace;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: calc(11px * var(--s, 1));
+  font-weight: inherit;
   line-height: 1;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   white-space: nowrap;
-  color: #fff;
+  color: var(--ink, #fff);
   background: rgba(5, 8, 15, 0.45);
   backdrop-filter: blur(8px);
   transition:
@@ -421,8 +569,8 @@
     color 0.2s;
 }
 .skip svg {
-  width: 14px;
-  height: 14px;
+  width: calc(14px * var(--s, 1));
+  height: calc(14px * var(--s, 1));
 }
 /* On a phone the film moves under these two the whole way down, and blurring what is
    behind a button has to be done again for every frame of it. A darker fill reads the same. */
@@ -435,11 +583,55 @@
 .skip:hover {
   border-color: var(--brand-yellow);
   background: rgba(5, 8, 15, 0.7);
-  color: #fff;
+  color: var(--ink, #fff);
 }
 .skip:focus-visible {
   outline: 2px solid var(--brand-yellow);
   outline-offset: 3px;
+}
+/* The buttons' other looks and shapes. */
+.controls[data-look] .skip {
+  backdrop-filter: none;
+}
+.controls[data-look="solid"] .skip {
+  border-color: transparent;
+  color: var(--ink-2, var(--brand-navy));
+  background: var(--ink, #fff);
+}
+.controls[data-look="line"] .skip {
+  background: transparent;
+}
+.controls[data-look="text"] .skip {
+  border-color: transparent;
+  background: transparent;
+  text-shadow: 0 1px 10px rgba(5, 8, 15, 0.8);
+}
+.controls[data-look="solid"] .skip:hover {
+  background: color-mix(in srgb, var(--ink, #fff) 86%, var(--ink-2, var(--brand-navy)));
+}
+.controls[data-look="text"] .skip:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.4em;
+}
+.controls[data-shape="rounded"] .skip {
+  border-radius: calc(8px * var(--s, 1));
+}
+.controls[data-shape="square"] .skip {
+  border-radius: 0;
+}
+.controls[data-way="column"] {
+  flex-direction: column;
+}
+/* The sign alone; the words are still read out. */
+.controls[data-bare] .skip {
+  padding: calc(12px * var(--s, 1));
+}
+.controls[data-bare] .skip span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .hint {
@@ -447,13 +639,13 @@
   bottom: calc(var(--foot) + 22px);
   transform: translateX(-50%);
   font-family: var(--mono-font), ui-monospace, monospace;
-  font-size: 11px;
+  font-size: calc(11px * var(--s, 1));
   font-weight: 600;
   line-height: 1;
   letter-spacing: 0.22em;
   text-transform: uppercase;
   white-space: nowrap;
-  color: rgba(243, 246, 248, 0.6);
+  color: var(--ink, rgba(243, 246, 248, 0.6));
 }
 
 /* On a narrow screen the two buttons take the bottom line, so the hint sits above them. */
@@ -467,7 +659,15 @@
     left: clamp(20px, 5vw, 72px);
     right: auto;
   }
-
+  /* One over the other they stand a button taller, and what is above them makes room. */
+  .stage:has(.controls[data-way="column"]) {
+    .hint {
+      bottom: calc(var(--foot) + 112px);
+    }
+    .captions[data-place="corner"] {
+      bottom: calc(var(--foot) + 144px);
+    }
+  }
 }
 
 /* A phone's bars come and go as the page is scrolled. What stands over the film then glides
@@ -492,29 +692,29 @@
   padding: 8px 12px;
   pointer-events: auto;
   font-family: var(--mono-font), ui-monospace, monospace;
-  font-size: 12px;
+  font-size: calc(12px * var(--s, 1));
   font-weight: 600;
   line-height: 1;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   white-space: nowrap;
-  color: #fff;
+  color: var(--ink, #fff);
   border-radius: 12px;
 }
 .more span {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  width: calc(40px * var(--s, 1));
+  height: calc(40px * var(--s, 1));
+  border: 1.5px solid var(--ink, rgba(255, 255, 255, 0.85));
   border-radius: 50%;
   transition:
     background-color 0.2s,
     color 0.2s;
 }
 .more svg {
-  width: 18px;
-  height: 18px;
+  width: calc(18px * var(--s, 1));
+  height: calc(18px * var(--s, 1));
 }
 .more:hover span {
   background: #fff;

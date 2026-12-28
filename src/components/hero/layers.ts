@@ -2,13 +2,17 @@
 // Each is made once as a small picture of its own, frame, light and shadow included, and the
 // film then only lays that picture down where the piece stands.
 
-import type { Frame, Ink, SceneLayer, Shape } from "@/content/hero-film";
+import type { Frame, Ink, SceneLayer, Shape, Weight } from "@/content/hero-film";
 
 type Draw = CanvasRenderingContext2D;
 
 export const INK: Record<Ink, string> = { white: "#f3f6f8", yellow: "#f5c84b", teal: "#5bc4c0", blue: "#5b9bd8", navy: "#14243f" };
 
-const RATIO: Record<Exclude<Shape, "own">, number> = { wide: 3 / 2, square: 1, tall: 2 / 3 };
+/** A colour by its name in the brand, or by its code. */
+export const inkOf = (ink: string | undefined) => (ink && (INK[ink as Ink] ?? (/^#[0-9a-f]{6}$/i.test(ink) ? ink : undefined))) || INK.white;
+const WEIGHT: Record<Weight, number> = { light: 300, bold: 600, heavy: 800 };
+
+const RATIO: Record<Exclude<Shape, "own" | "place">, number> = { wide: 3 / 2, square: 1, tall: 2 / 3 };
 
 /** What surrounds the picture, as parts of the piece's width: the sides and top, and the foot. */
 const MOUNT: Record<Frame, [side: number, foot: number]> = {
@@ -17,6 +21,8 @@ const MOUNT: Record<Frame, [side: number, foot: number]> = {
   pin: [0.028, 0.028],
   polaroid: [0.05, 0.17],
   wood: [0.055, 0.055],
+  lamp: [0, 0],
+  print: [0, 0],
   soft: [0, 0],
   none: [0, 0],
 };
@@ -50,18 +56,49 @@ const lightOf = ({ light, warm }: SceneLayer) => {
 function words(layer: SceneLayer, font: string, width: number) {
   const lines = (layer.text ?? "").split("\n").map((line) => line.trim() || " ");
   const measure = canvasOf(1, 1).getContext("2d")!;
-  measure.font = `800 100px ${font}`;
+  const weight = WEIGHT[layer.weight ?? "heavy"] ?? 800;
+  measure.font = `${weight} 100px ${font}`;
   const longest = Math.max(1, ...lines.map((line) => measure.measureText(line).width));
   const size = (width / longest) * 100;
   const leading = size * 1.08;
   const canvas = canvasOf(width, leading * lines.length + size * 0.16);
   const ctx = canvas.getContext("2d")!;
-  ctx.font = `800 ${size}px ${font}`;
-  ctx.textAlign = "center";
+  ctx.font = `${weight} ${size}px ${font}`;
+  const align = layer.align ?? "center";
+  ctx.textAlign = align;
+  const x = align === "left" ? 0 : align === "right" ? width : width / 2;
   ctx.textBaseline = "middle";
-  ctx.fillStyle = INK[layer.ink ?? "white"] ?? INK.white;
-  lines.forEach((line, at) => ctx.fillText(line, width / 2, leading * (at + 0.5) + size * 0.08));
+  ctx.fillStyle = inkOf(layer.ink);
+  lines.forEach((line, at) => ctx.fillText(line, x, leading * (at + 0.5) + size * 0.08));
   return canvas;
+}
+
+/** The pool of a lamp over the picture: brightest and warm under it, falling off to the corners. */
+function lampOn(ctx: Draw, face: HTMLCanvasElement) {
+  const { width: w, height: h } = face;
+  const lit = canvasOf(w, h);
+  const over = lit.getContext("2d")!;
+  over.drawImage(face, 0, 0);
+  /** Lays the pool on a canvas, as a gradient of what `at` answers for its strength there, 0 to 1. */
+  const pool = (g: Draw, way: GlobalCompositeOperation, at: (p: number) => string) => {
+    const reach = 2.6;
+    const fall = g.createRadialGradient(0, 0, 0, 0, 0, reach);
+    for (let i = 0; i <= 14; i++) fall.addColorStop(i / 14, at(Math.exp(-(((i / 14) * reach) ** 2))));
+    g.save();
+    g.globalCompositeOperation = way;
+    g.translate(w / 2, 0);
+    g.scale(w * 0.543, h * 0.86);
+    g.fillStyle = fall;
+    g.fillRect(-4, -4, 8, 8);
+    g.restore();
+  };
+  const part = (p: number, cool: number, warm: number) => Math.round(255 * Math.min(1, (0.6 + 0.55 * p) * (cool * (1 - p) + warm * p)));
+  pool(ctx, "multiply", (p) => `rgb(${part(p, 1, 1.08)}, ${part(p, 0.97, 0.96)}, ${part(p, 0.93, 0.76)})`);
+  // Right under the lamp the picture is brighter than it is by itself.
+  pool(over, "destination-in", (p) => `rgba(0, 0, 0, ${Math.max(0, (0.6 + 0.55 * p) * (1 + 0.02 * p) - 1)})`);
+  ctx.globalCompositeOperation = "lighter";
+  ctx.drawImage(lit, 0, 0);
+  ctx.globalCompositeOperation = "source-over";
 }
 
 /** The size a piece will have: its height against its width. A picture still on its way: none. */
@@ -71,7 +108,7 @@ function made(layer: SceneLayer, img: HTMLImageElement | null, font: string, wid
   const [side, foot] = MOUNT[layer.frame] ?? MOUNT.none;
   const s = side * width;
   const inner = width - 2 * s;
-  const ratio = layer.shape === "own" ? img.naturalWidth / img.naturalHeight : RATIO[layer.shape] ?? 1;
+  const ratio = layer.shape === "own" ? img.naturalWidth / img.naturalHeight : layer.shape === "place" ? layer.ratio || 1 : (RATIO[layer.shape] ?? 1);
   const tall = inner / ratio;
   const canvas = canvasOf(width, tall + s + foot * width);
   const ctx = canvas.getContext("2d")!;
@@ -99,6 +136,13 @@ function made(layer: SceneLayer, img: HTMLImageElement | null, font: string, wid
   const sw = inner / k;
   const sh = tall / k;
   ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, s, s, inner, tall);
+  if (layer.tint) {
+    ctx.globalCompositeOperation = "source-atop";
+    ctx.fillStyle = inkOf(layer.tint);
+    ctx.fillRect(s, s, inner, tall);
+    ctx.globalCompositeOperation = "source-over";
+  }
+  if (layer.frame === "lamp") lampOn(ctx, canvas);
   return canvas;
 }
 
@@ -124,7 +168,9 @@ export function makeSprite(layer: SceneLayer, img: HTMLImageElement | null, font
   const room = Math.round(width * ROOM);
   const picture = canvasOf(face.width + 2 * room, face.height + 2 * room);
   const ctx = picture.getContext("2d")!;
-  ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+  // What is printed on a thing, or stands inside a frame of the photograph, throws no shadow on it.
+  const flat = layer.frame === "lamp" || layer.frame === "print";
+  ctx.shadowColor = flat ? "transparent" : "rgba(0, 0, 0, 0.55)";
   ctx.shadowBlur = width * 0.05;
   ctx.shadowOffsetX = -width * 0.02;
   ctx.shadowOffsetY = width * 0.03;

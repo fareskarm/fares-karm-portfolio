@@ -59,6 +59,8 @@ export interface Film {
   still: (on: boolean) => void;
   /** The height of a piece against its width, once it has been made. */
   tall: (layer: string) => number | undefined;
+  /** Glides past the film to a section of the page, over so many seconds. */
+  leave: (to: HTMLElement, seconds: number) => void;
   stop: () => void;
   end: () => void;
 }
@@ -205,9 +207,10 @@ export function startFilm(parts: FilmParts, first: HeroContent, told: { playing:
       told.playing(false);
     }
   };
-  const travel = (chapter: number, duration: (chapters: number) => number, ease: (p: number) => number, instant = reduceMotion) => {
+  const travel = (chapter: number, duration: (chapters: number) => number, ease: (p: number) => number, instant = reduceMotion) =>
+    glide(section.getBoundingClientRect().top + window.scrollY + unitsAt(clamp(chapter, 0, COUNT - 1)) * segH, duration, ease, instant);
+  const glide = (to: number, duration: (chapters: number) => number, ease: (p: number) => number, instant = reduceMotion) => {
     const from = window.scrollY;
-    const to = section.getBoundingClientRect().top + from + unitsAt(clamp(chapter, 0, COUNT - 1)) * segH;
     if (instant) {
       window.scrollTo({ top: to, behavior: "instant" });
       cancelJump();
@@ -223,13 +226,14 @@ export function startFilm(parts: FilmParts, first: HeroContent, told: { playing:
     };
     jump = requestAnimationFrame(step);
   };
+  const inOut = (p: number) => (p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2);
   // A dot: fast, a far chapter takes longer, up to three seconds.
   const goTo = (chapter: number, instant = false) => {
     cancelJump();
     travel(
       chapter,
       (chapters) => clamp(500 + chapters * 550, 700, 3000),
-      (p) => (p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2),
+      inOut,
       instant || reduceMotion,
     );
     if (instant) {
@@ -314,8 +318,9 @@ export function startFilm(parts: FilmParts, first: HeroContent, told: { playing:
   const SCALE = coarse ? 1800 : 2400;
   const spriteOf = (layer: SceneLayer) => {
     const img = layer.src ? (pictures.get(layer.src) ?? null) : null;
-    const { src, text, ink, w, shape, frame, light, warm } = layer;
-    const from = JSON.stringify([src, text, ink, w, shape, frame, light, warm, !!img]);
+    // Everything that changes how it looks, and nothing that only moves it.
+    const { src, text, ink, weight, align, tint, w, shape, ratio, frame, light, warm } = layer;
+    const from = JSON.stringify([src, text, ink, weight, align, tint, w, shape, ratio, frame, light, warm, !!img]);
     let known = sprites.get(layer.id);
     if (known?.from !== from) {
       known = { from, sprite: makeSprite(layer, img, font(), SCALE) };
@@ -323,12 +328,16 @@ export function startFilm(parts: FilmParts, first: HeroContent, told: { playing:
     }
     return known.sprite;
   };
-  /** The pieces on a scene. `came`: how far the scene has arrived. `gone`: how far the camera has left it. */
-  const pieces = (g: CanvasRenderingContext2D, j: number, came: number, gone: number) => {
+  /** Whether a piece lies across the scene's opening: it is then drawn over what the opening holds, and not lost behind it. */
+  const crosses = ({ flat, portal: p }: SceneItem, { x, y, w }: SceneLayer, ratio: number) =>
+    !flat && Math.abs(x - p.cx) < (w + p.w) / 2 && Math.abs(y - p.cy) < ((w * ratio * W) / H + (p.h ?? p.w)) / 2;
+  const anyCrosses = (scene: SceneItem) => !!scene.layers?.some((layer) => !layer.hidden && crosses(scene, layer, spriteOf(layer)?.ratio ?? 0));
+  /** The pieces on a scene, those under its opening or those over it. `came`: how far the scene has arrived. `gone`: how far the camera has left it. */
+  const pieces = (g: CanvasRenderingContext2D, j: number, came: number, gone: number, over = false) => {
     scenes[j].layers?.forEach((layer, at) => {
       if (layer.hidden) return;
       const sprite = spriteOf(layer);
-      if (sprite) drawLayer(g, layer, sprite, at, W, H, clock, came, gone, reduceMotion || quiet ? 0 : eased.x, reduceMotion || quiet ? 0 : eased.y);
+      if (sprite && over === crosses(scenes[j], layer, sprite.ratio)) drawLayer(g, layer, sprite, at, W, H, clock, came, gone, reduceMotion || quiet ? 0 : eased.x, reduceMotion || quiet ? 0 : eased.y);
     });
   };
   const coversOf = (scene: SceneItem) => (scene.cover?.pictures ?? []).map((src) => pictures.get(src) ?? null);
@@ -342,7 +351,10 @@ export function startFilm(parts: FilmParts, first: HeroContent, told: { playing:
     if (scene.flat || depth > 2) return;
     const p = scene.portal;
     const covers = coversOf(scene);
-    if (solid(scene.cover, covers)) return drawCover(g, scene.cover!, covers, p, W, H, 0);
+    if (solid(scene.cover, covers)) {
+      drawCover(g, scene.cover!, covers, p, W, H, 0);
+      return pieces(g, j, came, 0, true);
+    }
     const ph = p.h ?? p.w;
     const k = Math.max(p.w, ph);
     g.save();
@@ -352,6 +364,7 @@ export function startFilm(parts: FilmParts, first: HeroContent, told: { playing:
     g.scale(k, k);
     whole(g, j + 1, 1, depth + 1);
     g.restore();
+    pieces(g, j, came, 0, true);
   };
 
   /** Whole scenes painted as the screen shows them, for the moves that hold more than one at a time. */
@@ -494,6 +507,7 @@ export function startFilm(parts: FilmParts, first: HeroContent, told: { playing:
     const shown: { j: number; m: DOMMatrix; cuts: number }[] = [];
     /** The outline each scene is cut to. One inside another is cut by both. */
     const cuts: { m: DOMMatrix; cut: () => void }[] = [];
+    const layered = scenes.some((scene) => scene.cover || scene.layers?.length);
     for (let j = 0; j < COUNT; j++) {
       const el = parts.scene(j);
       if (j < i) {
@@ -566,11 +580,11 @@ export function startFilm(parts: FilmParts, first: HeroContent, told: { playing:
           }
         };
         cut();
-        if (scenes.some((scene) => scene.cover)) cuts.push({ m: M, cut });
+        if (layered) cuts.push({ m: M, cut });
         if (j < scenes.length) {
           paint(g, j);
           if (wide >= 40) pieces(g, j, j === i ? 1 : j === i + 1 ? clamp((e - 0.5) / 0.5) : 0, j === i ? e : 0);
-          if (scenes[j].cover && !scenes[j].flat && wide >= 24) shown.push({ j, m: M, cuts: cuts.length });
+          if (!scenes[j].flat && wide >= 24 && (scenes[j].cover || (wide >= 40 && anyCrosses(scenes[j])))) shown.push({ j, m: M, cuts: cuts.length });
         } else paintEnd(g);
         g.restore();
       }
@@ -600,7 +614,7 @@ export function startFilm(parts: FilmParts, first: HeroContent, told: { playing:
       }
     }
 
-    // The covers, over all that stands inside them: the smallest first.
+    // The covers and the pieces that lie over an opening, over all that stands inside them: the smallest first.
     if (ctx)
       for (const { j, m, cuts: within } of shown.reverse()) {
         const g = ctx;
@@ -611,7 +625,14 @@ export function startFilm(parts: FilmParts, first: HeroContent, told: { playing:
           one.cut();
         }
         stand(m);
-        drawCover(g, scenes[j].cover!, coversOf(scenes[j]), scenes[j].portal, W, H, j === i ? e : 0);
+        const { cover, portal: p } = scenes[j];
+        if (cover) drawCover(g, cover, coversOf(scenes[j]), p, W, H, j === i ? e : 0);
+        // What lies over the opening gives way as the camera goes in, so the next scene is not seen through it.
+        const seen = j === i ? 1 - smooth(0.3, 0.75, e) : 1;
+        if (seen > 0) {
+          g.globalAlpha = seen;
+          pieces(g, j, j === i ? 1 : j === i + 1 ? clamp((e - 0.5) / 0.5) : 0, j === i ? e : 0, true);
+        }
         g.restore();
       }
   };
@@ -888,6 +909,11 @@ export function startFilm(parts: FilmParts, first: HeroContent, told: { playing:
       changed();
     },
     tall: (layer) => sprites.get(layer)?.sprite?.ratio,
+    leave(to, seconds) {
+      cancelJump();
+      const edge = parseFloat(getComputedStyle(to).scrollMarginTop) || 0;
+      glide(to.getBoundingClientRect().top + window.scrollY - edge, () => seconds * 1000, inOut, reduceMotion || seconds <= 0);
+    },
     stop: cancelJump,
     end() {
       alive = false;

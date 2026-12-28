@@ -66,14 +66,18 @@ export type EndLook = (typeof ENDS)[number];
 
 // ---- The pieces laid over one scene ----
 
-export const FRAMES = ["tape", "border", "polaroid", "pin", "wood", "soft", "none"] as const;
+export const FRAMES = ["tape", "border", "polaroid", "pin", "wood", "lamp", "print", "soft", "none"] as const;
 export type Frame = (typeof FRAMES)[number];
-export const SHAPES = ["own", "wide", "square", "tall"] as const;
+export const SHAPES = ["own", "place", "wide", "square", "tall"] as const;
 export type Shape = (typeof SHAPES)[number];
 export const MOTIONS = ["still", "depth", "pop", "sway", "float"] as const;
 export type Motion = (typeof MOTIONS)[number];
 export const INKS = ["white", "yellow", "teal", "blue", "navy"] as const;
 export type Ink = (typeof INKS)[number];
+export const WEIGHTS = ["light", "bold", "heavy"] as const;
+export type Weight = (typeof WEIGHTS)[number];
+export const ALIGNS = ["left", "center", "right"] as const;
+export type Align = (typeof ALIGNS)[number];
 
 /** A picture or a few words placed on a scene. It belongs to the scene and moves with it. */
 export interface SceneLayer {
@@ -82,7 +86,13 @@ export interface SceneLayer {
   src?: string;
   /** The words of a piece that is words. */
   text?: string;
-  ink?: Ink;
+  /** The colour of the words: a colour of the brand by its name, or any other by its code (#rrggbb). */
+  ink?: string;
+  /** Left out: heavy, and centred. */
+  weight?: Weight;
+  align?: Align;
+  /** A picture filled with one colour, such as a mark cut out of its ground. Left out: its own colours. */
+  tint?: string;
   /** Its middle and its width, as parts of the scene from 0 to 1. */
   x: number;
   y: number;
@@ -90,6 +100,8 @@ export interface SceneLayer {
   /** Degrees. */
   turn: number;
   shape: Shape;
+  /** The width of its place against the height, for a piece made to fill a frame or a screen ("place"). */
+  ratio?: number;
   frame: Frame;
   /** How much light falls on it (0 to 100), and how warm that light is. */
   light: number;
@@ -97,6 +109,50 @@ export interface SceneLayer {
   motion: Motion;
   hidden?: boolean;
 }
+
+// ---- What stands over the picture: words, dots, buttons ----
+
+export const SCENE_OVERS = ["title", "line", "chapter"] as const;
+export const FILM_OVERS = ["dots", "buttons", "hint"] as const;
+export const END_OVERS = ["logo", "headline", "subline", "links", "more"] as const;
+export const OVERS = [...SCENE_OVERS, ...FILM_OVERS, ...END_OVERS] as const;
+export type OverId = (typeof OVERS)[number];
+
+export const DOT_LOOKS = ["dots", "rings", "dashes", "numbers", "names"] as const;
+export const BUTTON_LOOKS = ["glass", "solid", "line", "text"] as const;
+export const BUTTON_SHAPES = ["pill", "rounded", "square"] as const;
+
+/** How far something stands from where it was built, as parts of the screen, and its size against the built one. */
+export interface Spot {
+  x: number;
+  y: number;
+  size: number;
+}
+
+/** One thing over the picture. Whatever is left out stays as it was built. */
+export interface OverItem {
+  /** Its colour, and a second one: the dot you are on, or the words on a filled button. */
+  ink?: string;
+  ink2?: string;
+  weight?: Weight;
+  align?: Align;
+  caps?: boolean;
+  /** Letters drawn by their edge alone. */
+  fill?: "outline";
+  look?: (typeof DOT_LOOKS)[number] | (typeof BUTTON_LOOKS)[number];
+  shape?: (typeof BUTTON_SHAPES)[number];
+  /** Laid the other way: the dots in a row, the buttons one over the other. */
+  row?: boolean;
+  /** Buttons with their sign and no words. */
+  bare?: boolean;
+  /** Of the two buttons, the only one that shows. */
+  only?: "play" | "skip";
+  hidden?: boolean;
+  /** A phone has its own place and size, so what is moved on one screen never spoils the other. */
+  desktop?: Spot;
+  phone?: Spot;
+}
+export type OverSet = Partial<Record<OverId, OverItem>>;
 
 export interface FilmSettings {
   story: Story;
@@ -118,6 +174,9 @@ export interface FilmSettings {
   words: { chapter: string; hint: string; play: string; pause: string; skip: string; more: string };
   show: { chapter: boolean; dots: boolean; hint: boolean; buttons: boolean };
   end: EndLook;
+  /** Seconds the skip button takes to reach the work. Left out: the browser's own scroll. */
+  glide?: number;
+  over?: OverSet;
 }
 
 export const builtInFilm: FilmSettings = {

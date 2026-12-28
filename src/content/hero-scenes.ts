@@ -9,7 +9,7 @@
 // The numbers are measured, not guessed: after changing a photograph in /hero,
 // run `node scripts/prepare-hero.mjs` and copy the portal line it prints.
 
-import type { Cut, EffectSet, Grade, SceneLayer } from "./hero-film.ts";
+import type { Cut, EffectSet, Grade, OverSet, SceneLayer } from "./hero-film.ts";
 
 export type Portal = {
   cx: number;
@@ -61,6 +61,8 @@ export type HeroScene = {
   time?: number;
   /** Pictures and words placed on it, the lowest first. */
   layers?: SceneLayer[];
+  /** Its words set apart from the rest of the film's: colour, size, place. */
+  over?: OverSet;
   /** Its own colour and effects. Left out: the film's. */
   grade?: Grade;
   effects?: EffectSet;
@@ -92,11 +94,56 @@ const deskPrints = [
   print("booklet", 0.7416, 0.4043, 0.1555, -3, 92, 65),
 ];
 
-/** The desk as one photograph with its prints painted in: what a copy saved before the prints were pieces holds. */
-const OLD_DESK = "/hero/v2/desk-prints.webp";
-/** Such a copy brought up to date: the same wall, bare, and the prints hung on it. */
-export const hangPrints = <T extends HeroScene>(scene: T): T =>
-  scene.photo === OLD_DESK ? { ...scene, photo: "/hero/v2/desk-wall.webp", layers: [...deskPrints, ...(scene.layers ?? [])] } : scene;
+/** A piece that belongs to a thing in the photograph: printed on it, or filling a frame that hangs there. */
+const part = (id: string, name: string, x: number, y: number, w: number, how: Partial<SceneLayer> = {}): SceneLayer => ({
+  id,
+  src: `/hero/v2/prints/${name}.webp`,
+  x,
+  y,
+  w,
+  turn: 0,
+  shape: "own",
+  frame: "print",
+  light: 100,
+  warm: 0,
+  motion: "still",
+  ...how,
+});
+
+const parcelPrints = [part("parcel-mark", "ibtekr-mark", 0.799, 0.8649, 0.0897, { light: 72 })];
+
+const tablePrints = [
+  part("shirt-letters", "gowaak-letters", 0.2303, 0.502, 0.061),
+  part("bag", "gowaak-bag", 0.808, 0.4989, 0.1352),
+  part("bag-letters", "gowaak-letters", 0.8074, 0.5391, 0.0658),
+  part("mug-letters", "gowaak-letters", 0.6501, 0.757, 0.0275),
+];
+
+/** The four frames on the theatre's walls. Whatever is put in one takes the frame's own shape. */
+const inFrame: Partial<SceneLayer> = { shape: "place", ratio: 1.758, frame: "lamp" };
+const theatreFrames = [
+  part("frame-1", "hello-again", 0.122, 0.2878, 0.166, inFrame),
+  part("frame-2", "sudu-case", 0.122, 0.5048, 0.166, inFrame),
+  part("frame-3", "campfire-mark", 0.8789, 0.2878, 0.1665, inFrame),
+  part("frame-4", "nasij-hoodies", 0.8789, 0.5048, 0.1665, inFrame),
+];
+
+/** Photographs that had their pictures painted in, with the same place seen bare and the pieces that hang there now. */
+const PAINTED: Record<string, [photo: string, layers: SceneLayer[]]> = {
+  "/hero/v2/desk-prints.webp": ["/hero/v2/desk-wall.webp", deskPrints],
+  "/hero/v2/workshop.webp": ["/hero/v2/workshop-desk.webp", parcelPrints],
+  "/hero/v2/gathering.webp": ["/hero/v2/gathering-table.webp", tablePrints],
+  "/hero/v2/theatre.webp": ["/hero/v2/theatre-wall.webp", theatreFrames],
+};
+/** A copy saved before the pictures were pieces, brought up to date. What was placed on it since stays on top. */
+export const hangPrints = <T extends HeroScene>(scene: T): T => {
+  const bare = scene.photo && PAINTED[scene.photo];
+  if (!bare) return scene;
+  // Two copies of one scene may be in the film, and no two pieces share a name.
+  const own = heroScenes.some((one) => one.id === scene.id);
+  const layers = own ? bare[1] : bare[1].map((layer) => ({ ...layer, id: `${layer.id}-${scene.id}` }));
+  return { ...scene, photo: bare[0], layers: [...layers, ...(scene.layers ?? [])] };
+};
 
 export const heroScenes: HeroScene[] = [
   {
@@ -137,7 +184,8 @@ export const heroScenes: HeroScene[] = [
     title: "Ibtekr Club",
     line: "Makers had the craft. We built them a place to sell it.",
     shot: "",
-    photo: "/hero/v2/workshop.webp",
+    photo: "/hero/v2/workshop-desk.webp",
+    layers: parcelPrints,
     portal: { cx: 0.4996, cy: 0.5082, w: 0.2593, h: 0.2835, label: "laptop screen" },
     cover: { pictures: ["/hero/v2/ibtekr.webp"], opens: "page" },
     tint: ["#274a86", "#0c1d3a"],
@@ -148,7 +196,8 @@ export const heroScenes: HeroScene[] = [
     title: "The Gathering",
     line: "Then I made something of my own.",
     shot: "",
-    photo: "/hero/v2/gathering.webp",
+    photo: "/hero/v2/gathering-table.webp",
+    layers: tablePrints,
     portal: { cx: 0.4996, cy: 0.5051, w: 0.1038, h: 0.4005, r: 0.0145, label: "phone screen" },
     cover: { pictures: ["/hero/v2/game.webp"], opens: "flip" },
     tint: ["#274a86", "#0c1d3a"],
@@ -159,7 +208,8 @@ export const heroScenes: HeroScene[] = [
     title: "The Theatre",
     line: "Then the curtain opened, and my work had an audience.",
     shot: "",
-    photo: "/hero/v2/theatre.webp",
+    photo: "/hero/v2/theatre-wall.webp",
+    layers: theatreFrames,
     portal: { cx: 0.4999, cy: 0.4114, w: 0.3233, h: 0.3303, label: "theatre screen" },
     cover: { pictures: ["/work/womens-parliament.webp", "/hero/v2/curtain.webp"], opens: "curtain" },
     tint: ["#274a86", "#0c1d3a"],

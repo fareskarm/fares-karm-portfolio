@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { LoaderCircle, RotateCw } from "lucide-react";
-import type { SceneLayer } from "@/content/hero-film";
+import { END_OVERS, OVERS, type OverId, type SceneLayer, type Spot } from "@/content/hero-film";
+import { boxOf } from "@/components/hero/over";
 import type { SceneItem } from "@/content/parts";
 import type { SiteContent } from "@/content/store";
 import { s } from "../../strings";
@@ -127,6 +128,106 @@ function PieceBox({
   );
 }
 
+/** Something written over the film: a box around it that drags it from where it was built, with a corner to size it. */
+function OverBox({
+  id,
+  box: at,
+  room,
+  spot,
+  on,
+  onPick,
+  onChange,
+  onHide,
+}: {
+  id: OverId;
+  /** Where it lies now, and how large the whole screen is, in points of the studio. */
+  box: Area;
+  room: { w: number; h: number };
+  spot: Spot;
+  on: boolean;
+  onPick: () => void;
+  onChange: (spot: Spot) => void;
+  onHide: () => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ way: "move" | "size"; x: number; y: number; from: Spot; at: Area; far: number } | null>(null);
+  /** Moves it so far from where it started, never past the edge of the screen. */
+  const shifted = (from: Spot, was: Area, dx: number, dy: number) => {
+    const edge = 6;
+    const held = (by: number, low: number, high: number) => (low > high ? 0 : clamp(by, low, high));
+    let x = held(dx, edge - was.x, room.w - edge - was.x - was.w);
+    let y = held(dy, edge - was.y, room.h - edge - was.y - was.h);
+    // It catches on the middle of the screen, and on the place it was built in.
+    const middle = room.w / 2 - was.x - was.w / 2;
+    if (Math.abs(x - middle) < 6) x = middle;
+    if (Math.abs(from.x * room.w + x) < 6 && Math.abs(from.y * room.h + y) < 6) return { ...from, x: 0, y: 0 };
+    return { ...from, x: round(from.x + x / room.w), y: round(from.y + y / room.h) };
+  };
+  const start = (way: "move" | "size") => (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    box.current?.focus({ preventScroll: true });
+    onPick();
+    const now = box.current!.getBoundingClientRect();
+    drag.current = { way, x: event.clientX, y: event.clientY, from: spot, at, far: Math.max(12, Math.hypot(event.clientX - now.left, event.clientY - now.top)) };
+  };
+  const move = (event: ReactPointerEvent<HTMLElement>) => {
+    const now = drag.current;
+    if (!now) return;
+    const [dx, dy] = [event.clientX - now.x, event.clientY - now.y];
+    if (now.way === "move") {
+      if (dx || dy) onChange(shifted(now.from, now.at, dx, dy));
+      return;
+    }
+    // Pulled along the box's own slant, away from its far corner.
+    const slant = Math.hypot(now.at.w, now.at.h) || 1;
+    const pulledBy = (dx * now.at.w + dy * now.at.h) / slant;
+    onChange({ ...now.from, size: round(clamp(now.from.size * (1 + pulledBy / now.far), 0.4, 4)) });
+  };
+  const stop = () => {
+    drag.current = null;
+  };
+  return (
+    <div
+      ref={box}
+      role="button"
+      tabIndex={0}
+      aria-pressed={on}
+      aria-label={`${t.overNames[id]}. ${t.moveHandle}`}
+      onPointerDown={start("move")}
+      onPointerMove={move}
+      onPointerUp={stop}
+      onPointerCancel={stop}
+      onFocus={onPick}
+      onKeyDown={(event) => {
+        if (event.key === "Delete" || event.key === "Backspace") {
+          event.preventDefault();
+          return onHide();
+        }
+        const way = arrow(event.key);
+        if (!way) return;
+        event.preventDefault();
+        const step = event.shiftKey ? 10 : 2;
+        onChange(shifted(spot, at, way[0] * step, way[1] * step));
+      }}
+      className={`pointer-events-auto absolute cursor-move touch-none rounded-sm outline-2 outline-offset-4 ${
+        on ? "z-10 outline-[var(--brand-yellow)]" : "outline-transparent hover:outline-white/70"
+      }`}
+      style={{ left: at.x, top: at.y, width: at.w, height: at.h }}
+    >
+      {on && (
+        <span
+          title={t.sizeHandle}
+          onPointerDown={start("size")}
+          className="absolute -bottom-3.5 -right-3.5 size-6 cursor-nwse-resize rounded-full border-2 border-[var(--brand-navy)] bg-[var(--brand-yellow)]"
+        />
+      )}
+    </div>
+  );
+}
+
 const corners: { grip: Exclude<Grip, "move">; x: number; y: number; cursor: string }[] = [
   { grip: "nw", x: 0, y: 0, cursor: "cursor-nwse-resize" },
   { grip: "ne", x: 1, y: 0, cursor: "cursor-nesw-resize" },
@@ -210,6 +311,11 @@ export default function Stage({
   onPiece,
   onDeletePiece,
   onPortal,
+  over,
+  spotOf,
+  onOver,
+  onSpot,
+  onHideOver,
 }: {
   frame: RefObject<HTMLIFrameElement | null>;
   content: SiteContent;
@@ -226,6 +332,13 @@ export default function Stage({
   onPiece: (scene: string, piece: string, patch: Partial<SceneLayer>) => void;
   onDeletePiece: (scene: string, piece: string) => void;
   onPortal: (scene: string, portal: SceneItem["portal"]) => void;
+  /** What is taken up of the words, dots and buttons over the picture. */
+  over?: OverId;
+  /** How far one of them stands from its place, on this screen. */
+  spotOf: (id: OverId) => Spot;
+  onOver: (id: OverId) => void;
+  onSpot: (id: OverId, spot: Spot) => void;
+  onHideOver: (id: OverId) => void;
 }) {
   const room = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
@@ -264,12 +377,12 @@ export default function Stage({
       page.heroFilm.onPlace = (place) => {
         latest.current.onPlace(place);
         const near = Math.round(place);
-        const still = Math.abs(place - near) < 0.02 && near < latest.current.scenes.length;
+        const still = Math.abs(place - near) < 0.02 && near <= latest.current.scenes.length;
         setResting(still ? near : -1);
         const film = page.heroFilm?.film;
         if (!still || !film) return;
         setTalls((before) => {
-          const layers = latest.current.scenes[near].layers ?? [];
+          const layers = latest.current.scenes[near]?.layers ?? [];
           const news = layers.filter((layer) => {
             const tall = film.tall(layer.id);
             return tall !== undefined && tall !== before[layer.id];
@@ -283,10 +396,41 @@ export default function Stage({
   }, [frame]);
 
   // The camera is held still while something on the picture is in hand.
-  const holding = !!piece || !!opening;
+  const holding = !!piece || !!opening || !!over;
   useEffect(() => {
     if (ready) frame.current?.contentWindow?.heroFilm?.film?.still(holding);
   }, [holding, ready, frame]);
+
+  // Where each thing over the picture lies, read from the film itself: whatever moves it, the
+  // boxes go with it.
+  const [boxes, setBoxes] = useState<Partial<Record<OverId, Area>>>({});
+  const ending = resting === scenes.length;
+  useEffect(() => {
+    if (!ready || resting < 0) return;
+    let raf = 0;
+    let last = "";
+    const look = () => {
+      raf = requestAnimationFrame(look);
+      const page = frame.current?.contentWindow;
+      if (!page) return;
+      const found: Partial<Record<OverId, Area>> = {};
+      for (const el of page.document.querySelectorAll<HTMLElement>("[data-over]")) {
+        const id = el.dataset.over as OverId;
+        // The closing card also shows small inside the last scene: it is only taken hold of full size.
+        if ((END_OVERS as readonly string[]).includes(id) !== ending) continue;
+        const { visibility, opacity } = page.getComputedStyle(el);
+        if (visibility === "hidden" || Number(opacity) < 0.05) continue;
+        const box = boxOf(el);
+        if (box.width) found[id] = { x: Math.round(box.x), y: Math.round(box.y), w: Math.round(box.width), h: Math.round(box.height) };
+      }
+      const now = JSON.stringify(found);
+      if (now === last) return;
+      last = now;
+      setBoxes(found);
+    };
+    look();
+    return () => cancelAnimationFrame(raf);
+  }, [ready, resting, ending, frame]);
 
   // Where the photograph lies: it covers the screen, as the film lays it.
   const w = Math.max(screen.w, (screen.h * 16) / 9);
@@ -313,12 +457,13 @@ export default function Stage({
             {t.opening}
           </p>
         )}
-        {ready && scene && (
+        {ready && resting >= 0 && (
           <div
             className="pointer-events-none absolute inset-0 overflow-hidden"
             onWheel={(event) => frame.current?.contentWindow?.scrollBy({ top: event.deltaY, behavior: "instant" })}
           >
-            {opening !== scene.id &&
+            {scene &&
+              opening !== scene.id &&
               scene.layers?.map(
                 (layer) =>
                   !layer.hidden && (
@@ -334,7 +479,26 @@ export default function Stage({
                     />
                   ),
               )}
-            {opening === scene.id && !scene.flat && <OpeningBox scene={scene} area={area} onChange={(portal) => onPortal(scene.id, portal)} />}
+            {!opening &&
+              OVERS.map((id) => {
+                const at = boxes[id];
+                return (
+                  at && (
+                    <OverBox
+                      key={id}
+                      id={id}
+                      box={{ x: at.x * scale, y: at.y * scale, w: at.w * scale, h: at.h * scale }}
+                      room={{ w: screen.w * scale, h: screen.h * scale }}
+                      spot={spotOf(id)}
+                      on={over === id}
+                      onPick={() => onOver(id)}
+                      onChange={(spot) => onSpot(id, spot)}
+                      onHide={() => onHideOver(id)}
+                    />
+                  )
+                );
+              })}
+            {scene && opening === scene.id && !scene.flat && <OpeningBox scene={scene} area={area} onChange={(portal) => onPortal(scene.id, portal)} />}
           </div>
         )}
       </div>

@@ -1,9 +1,10 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import LogoMark from "@/components/LogoMark";
-import { filmWords, type CaptionWay } from "@/content/hero-film";
+import { filmWords, type CaptionWay, type OverId } from "@/content/hero-film";
 import { isFramed, isPreview } from "@/content/preview";
 import { useContent } from "@/content/store";
 import { filmLength, onCanvas, shownScenes, startFilm, type Film } from "./film";
+import { keepIn, roomFor, wear } from "./over";
 import styles from "./ZoomHero.module.css";
 
 /** The logo on the film's last card. Its own component, so a change of logo redraws only this. */
@@ -112,6 +113,22 @@ export default function ZoomHero() {
   /** Scenes plus the final logo card. */
   const COUNT = heroScenes.length + 1;
   const film = onCanvas(heroScenes);
+
+  const { over } = settings;
+  /** Whether something over the film shows, and what it wears. */
+  const shows = (id: OverId) => !over?.[id]?.hidden;
+  const dress = (id: OverId, className?: string, base?: CSSProperties) => wear(id, over?.[id], className, base);
+
+  // What was moved stays inside the screen, whatever its size.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const fit = () => keepIn(stage);
+    fit();
+    void document.fonts?.ready.then(fit);
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [hero]);
 
   const latest = useRef(hero);
   useEffect(() => {
@@ -235,10 +252,15 @@ export default function ZoomHero() {
           style={{ zIndex: COUNT, visibility: "hidden" }}
         >
           <div className={styles.endInner}>
-            <EndLogo />
-            {hero.end.headline && <h2>{hero.end.headline}</h2>}
-            {hero.end.line && <p>{hero.end.line}</p>}
-            <div className={styles.btns}>
+            {shows("logo") && (
+              <div {...dress("logo", styles.logo)}>
+                <EndLogo />
+              </div>
+            )}
+            {hero.end.headline && shows("headline") && <h2 {...dress("headline")}>{hero.end.headline}</h2>}
+            {hero.end.line && shows("subline") && <p {...dress("subline")}>{hero.end.line}</p>}
+            {shows("links") && (
+            <div {...dress("links", styles.btns)}>
               {hero.end.primary.label && (
                 <a className={`btn btn-light ${styles.btn}`} href={hero.end.primary.href}>
                   {hero.end.primary.label}
@@ -250,33 +272,39 @@ export default function ZoomHero() {
                 </a>
               )}
             </div>
+            )}
           </div>
         </div>
 
         {!lone && <div ref={shadeRef} className={styles.shade} data-place={settings.place} aria-hidden />}
 
         <div className={`${styles.hud} ${styles.captions}`} data-way={settings.caption} data-place={settings.place}>
-          {heroScenes.map((scene, j) => (
+          {heroScenes.map((scene, j) => {
+            // A scene's own settings stand in for the film's.
+            const [title, line, chapter] = (["title", "line", "chapter"] as const).map((id) => scene.over?.[id] ?? over?.[id]);
+            return (
             <div
               key={scene.id}
               ref={(el) => {
                 capRefs.current[j] = el;
               }}
               className={styles.cap}
+              style={title || line ? roomFor([title, line]) : undefined}
             >
-              {settings.show.chapter && (
-              <div className={styles.kicker} data-built="type">
+              {settings.show.chapter && !chapter?.hidden && (
+              <div {...wear("chapter", chapter, styles.kicker)} data-built="type">
                 {words.chapter} {String(j + 1).padStart(2, "0")} / {String(heroScenes.length).padStart(2, "0")}
               </div>
               )}
-              {scene.title && (
-                <h2 data-built="type">
+              {scene.title && !title?.hidden && (
+                <h2 {...wear("title", title)} data-built="type">
                   <Title text={/[.!?…]$/.test(scene.title) ? scene.title : `${scene.title}.`} way={settings.caption} />
                 </h2>
               )}
-              {scene.line && <p data-built="type">{scene.line}</p>}
+              {scene.line && !line?.hidden && <p {...wear("line", line)} data-built="type">{scene.line}</p>}
             </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* The page's main heading, for search engines and screen readers only: nothing is
@@ -284,7 +312,7 @@ export default function ZoomHero() {
         <h1 className="sr-only">{hero.heading}</h1>
 
         {!lone && settings.show.dots && (
-        <nav className={`${styles.hud} ${styles.rail}`} style={{ "--dots": COUNT } as CSSProperties} aria-label="Intro chapters" data-built="box">
+        <nav {...dress("dots", `${styles.hud} ${styles.rail}`, { "--dots": COUNT } as CSSProperties)} aria-label="Intro chapters" data-built="box">
           {Array.from({ length: COUNT }, (_, j) => {
             const scene = heroScenes[j];
             const label = scene ? scene.title : hero.end.headline.replace(/[.!?…]+$/, "") || "The end";
@@ -308,16 +336,16 @@ export default function ZoomHero() {
         )}
 
         {!lone && settings.show.hint && (
-          <div ref={hintRef} className={`${styles.hud} ${styles.hint}`} aria-hidden data-built="type">
+          <div ref={hintRef} {...dress("hint", `${styles.hud} ${styles.hint}`)} aria-hidden data-built="type">
             {words.hint}
           </div>
         )}
 
+        {shows("more") && (
         <a
           ref={moreRef}
           href="#work"
-          className={`${styles.hud} ${styles.more}`}
-          style={{ opacity: 0, visibility: "hidden" }}
+          {...dress("more", `${styles.hud} ${styles.more}`, { opacity: 0, visibility: "hidden" })}
         >
           {words.more}
           <span aria-hidden>
@@ -326,10 +354,12 @@ export default function ZoomHero() {
             </svg>
           </span>
         </a>
+        )}
 
         {!lone && settings.show.buttons && (
-        <div ref={skipRef} className={`${styles.hud} ${styles.controls}`}>
+        <div ref={skipRef} {...dress("buttons", `${styles.hud} ${styles.controls}`)}>
           {/* Plays the rest of the film by itself and stops on the logo card. */}
+          {over?.buttons?.only !== "skip" && (
           <button type="button" className={styles.skip} data-hero-control data-built="box" onClick={() => filmRef.current?.toggle()}>
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>
               {playing ? (
@@ -338,21 +368,29 @@ export default function ZoomHero() {
                 <path d="M8 5.14v13.72a1 1 0 0 0 1.52.86l11.2-6.86a1 1 0 0 0 0-1.72L9.52 4.28A1 1 0 0 0 8 5.14Z" />
               )}
             </svg>
-            {playing ? words.pause : words.play}
+            <span>{playing ? words.pause : words.play}</span>
           </button>
+          )}
           {/* For a visitor with one minute: past the film, straight to the work. Both buttons carry the same weight. */}
+          {over?.buttons?.only !== "play" && (
           <a
             href="#work"
             className={styles.skip}
             data-hero-control
             data-built="box"
-            onClick={() => filmRef.current?.stop()}
+            onClick={(event) => {
+              const work = document.getElementById("work");
+              if (settings.glide === undefined || !work || event.ctrlKey || event.metaKey || event.shiftKey) return filmRef.current?.stop();
+              event.preventDefault();
+              filmRef.current?.leave(work, settings.glide);
+            }}
           >
-            {words.skip}
+            <span>{words.skip}</span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden>
               <path d="M12 5v14M6 13l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </a>
+          )}
         </div>
         )}
       </div>
