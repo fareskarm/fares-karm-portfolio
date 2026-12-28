@@ -176,6 +176,8 @@ export interface PageSettings {
     /** The line in the middle of the footer. Empty leaves it out. */
     motto: string;
     look: FooterLook;
+    /** The small line that leads to the demo of the dashboard: words, then the words that open it. Either empty leaves the line out. */
+    demo: { text: string; link: string };
   };
   music: Music;
   effects: Effects;
@@ -202,7 +204,7 @@ export const builtInPage: PageSettings = {
   links: nav.map((link, index) => ({ id: `link-${index + 1}`, ...link })),
   menu: "wash",
   header: HEADER_LOOKS[0],
-  footer: { motto: "Be Different.", look: FOOTER_LOOKS[0] },
+  footer: { motto: "Be Different.", look: FOOTER_LOOKS[0], demo: { text: "This site has a dashboard.", link: "Try it" } },
   music: { ...builtInMusic, startsOn: true },
   effects: builtInEffects,
   preloader: builtInPreloader,
@@ -258,7 +260,7 @@ export function completePage(saved: unknown): PageSettings {
     links: Array.isArray(copy.links) && copy.links.every((link) => link && typeof link.id === "string") ? copy.links : base.links,
     menu: (MENUS as readonly unknown[]).includes(copy.menu) ? (copy.menu as MenuStyle) : base.menu,
     header: oneOf(HEADER_LOOKS, copy.header),
-    footer: { ...base.footer, ...copy.footer, look: oneOf(FOOTER_LOOKS, copy.footer?.look) },
+    footer: { ...base.footer, ...copy.footer, look: oneOf(FOOTER_LOOKS, copy.footer?.look), demo: { ...base.footer.demo, ...copy.footer?.demo } },
     music: { ...base.music, ...copy.music },
     effects: { ...base.effects, ...copy.effects },
     preloader: completePreloader(copy.preloader),

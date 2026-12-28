@@ -3,8 +3,10 @@
 // their own section (`founder` in site.ts). This list is the content the site is built
 // with; the dashboard edits a copy of it (content/store.ts).
 
+import { DEMO_PATH } from "@/lib/demo";
+
 /** How the work came about. Shown as a small tag on the card. */
-export const projectLabels = ["Client", "Founder", "In-house", "Volunteer", "Concept", "Outsourced", "Collaboration"] as const;
+export const projectLabels = ["Client", "Founder", "In-house", "Volunteer", "Concept", "Outsourced", "Collaboration", "Personal"] as const;
 export type ProjectLabel = (typeof projectLabels)[number];
 
 /** The word a card puts before `company`: "At OCTA Studio", "For Hysam Travel". */
@@ -16,6 +18,7 @@ export const whoPrefix: Record<ProjectLabel, string> = {
   Concept: "For",
   Outsourced: "Via",
   Collaboration: "With",
+  Personal: "For",
 };
 
 /**
@@ -53,6 +56,8 @@ export interface Project {
   /** Where the full project is shown: Behance, YouTube, or any other website. */
   source: "behance" | "youtube" | "site";
   href: string;
+  /** What the card's button says, for a project on a website. Without it: "View project". */
+  action?: string;
   /** Cover image: a file in public/work/ (made from work/ by `npm run work`), or for a
    *  video without one, its own picture on YouTube. */
   cover: string;
@@ -140,6 +145,19 @@ export const projects: Project[] = [
     coverAlt: "First screen of the Al-Futtaim Technologies website design, with the phone menu open beside it",
   },
   // Filmed and edited by the owner.
+  {
+    id: "dashboard",
+    title: "The room behind this site",
+    categories: ["UI/UX"],
+    discipline: "The dashboard that runs this portfolio · Idea, design, decisions, built with AI's help",
+    year: 2026,
+    label: "Personal",
+    source: "site",
+    href: DEMO_PATH,
+    action: "Try the dashboard",
+    cover: cover("dashboard"),
+    coverAlt: "The dashboard of this site, with the colours of the site being edited",
+  },
   {
     id: "al-ezba",
     title: "Al-Ezba",

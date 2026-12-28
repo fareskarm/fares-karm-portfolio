@@ -9,6 +9,8 @@
 // The numbers are measured, not guessed: after changing a photograph in /hero,
 // run `node scripts/prepare-hero.mjs` and copy the portal line it prints.
 
+import type { Cut, EffectSet, Grade, SceneLayer } from "./hero-film.ts";
+
 export type Portal = {
   cx: number;
   cy: number;
@@ -48,7 +50,53 @@ export type HeroScene = {
   tint: [string, string];
   /** Degrees the camera rolls at the middle of the dive. */
   tilt: number;
+  /**
+   * The photograph has nowhere to dive into: the story cuts to the next scene instead.
+   * What `portal` holds is then not used.
+   */
+  flat?: boolean;
+  /** How this scene gives way to the next. Left out: the story's own move. */
+  next?: Cut;
+  /** Its length against the other scenes: 1 as they are, 2 twice as long. */
+  time?: number;
+  /** Pictures and words placed on it, the lowest first. */
+  layers?: SceneLayer[];
+  /** Its own colour and effects. Left out: the film's. */
+  grade?: Grade;
+  effects?: EffectSet;
 };
+
+/** A photograph taped to the desk's wall: the nearer the lamp, the more light on it and the warmer. */
+const print = (name: string, x: number, y: number, w: number, turn: number, light: number, warm: number): SceneLayer => ({
+  id: `print-${name}`,
+  src: `/hero/v2/prints/${name}.webp`,
+  x,
+  y,
+  w,
+  turn,
+  shape: "own",
+  frame: "tape",
+  light,
+  warm,
+  motion: "still",
+});
+
+const deskPrints = [
+  print("camp-fire", 0.0909, 0.1787, 0.0825, -3.5, 60, 11),
+  print("fire", 0.2584, 0.1574, 0.1926, 2.5, 64, 17),
+  print("festival-45", 0.4701, 0.1426, 0.177, -2, 70, 28),
+  print("festival-44", 0.6938, 0.1553, 0.1866, 2.5, 81, 47),
+  print("hat", 0.8971, 0.1702, 0.1017, -3.5, 89, 61),
+  print("card-45", 0.0945, 0.4745, 0.0909, 4, 61, 11),
+  print("law-flag", 0.2344, 0.3957, 0.1615, -3, 64, 17),
+  print("booklet", 0.7416, 0.4043, 0.1555, -3, 92, 65),
+];
+
+/** The desk as one photograph with its prints painted in: what a copy saved before the prints were pieces holds. */
+const OLD_DESK = "/hero/v2/desk-prints.webp";
+/** Such a copy brought up to date: the same wall, bare, and the prints hung on it. */
+export const hangPrints = <T extends HeroScene>(scene: T): T =>
+  scene.photo === OLD_DESK ? { ...scene, photo: "/hero/v2/desk-wall.webp", layers: [...deskPrints, ...(scene.layers ?? [])] } : scene;
 
 export const heroScenes: HeroScene[] = [
   {
@@ -66,7 +114,8 @@ export const heroScenes: HeroScene[] = [
     title: "The Media Desk",
     line: "Festivals, camps and a university: every poster, photo and video.",
     shot: "",
-    photo: "/hero/v2/desk-prints.webp",
+    photo: "/hero/v2/desk-wall.webp",
+    layers: deskPrints,
     portal: { cx: 0.5, cy: 0.6367, w: 0.1591, h: 0.283, shape: "circle", label: "camera lens" },
     cover: { pictures: [], opens: "iris" },
     tint: ["#274a86", "#0c1d3a"],

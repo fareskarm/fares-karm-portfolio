@@ -2,7 +2,9 @@
 // password is never kept here, in any form: the local demo has no accounts to sign in to.
 
 import { complete } from "@/content/store";
+import { linked } from "@/lib/linked";
 import { clearVisits, readVisits } from "@/lib/visits";
+import { sampleVisits } from "./sampleVisits";
 import type { Team, TeamStore, Version, VersionStore, VisitStore } from "./backend";
 
 const VERSIONS_KEY = "fk:versions";
@@ -81,7 +83,18 @@ export const localTeam: TeamStore = {
   },
 };
 
-export const localVisits: VisitStore = {
-  list: async () => readVisits(),
-  clear: async () => clearVisits(),
-};
+// Beside a real sign-in this is the demo a visitor opens: it shows made-up visits, and
+// clearing them lasts until the page is loaded again. With no project linked, they are the
+// visits made in this browser.
+let cleared = false;
+export const localVisits: VisitStore = linked
+  ? {
+      list: async () => (cleared ? [] : sampleVisits()),
+      clear: async () => {
+        cleared = true;
+      },
+    }
+  : {
+      list: async () => readVisits(),
+      clear: async () => clearVisits(),
+    };

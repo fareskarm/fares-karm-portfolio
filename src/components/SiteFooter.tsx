@@ -4,6 +4,7 @@ import { FOOTER_LOOKS, oneOf } from "@/content/looks";
 import { shownLinks, showsName, type PageLink } from "@/content/page";
 import { useContent } from "@/content/store";
 import { BLUE_CARD } from "@/lib/blueCard";
+import { DEMO_PATH } from "@/lib/demo";
 import { whileVisible } from "@/lib/reach";
 
 const year = new Date().getFullYear();
@@ -88,6 +89,24 @@ export default function SiteFooter({ look: asked }: { look?: string | null }) {
       {showsName(page) && <span>{page.name}</span>}
     </a>
   );
+  /** The small line that leads to the demo of the dashboard. */
+  const { text, link: words } = page.footer.demo;
+  const demo = (className = "", onBlue = false) =>
+    text && words ? (
+      <p className={`text-sm ${className}`}>
+        {text}{" "}
+        <a
+          href={DEMO_PATH}
+          target="_blank"
+          rel="noreferrer"
+          className={`${link} font-semibold underline underline-offset-4 ${
+            onBlue ? "text-white focus-visible:outline-white" : "text-fg hover:text-accent focus-visible:outline-accent"
+          }`}
+        >
+          {words}
+        </a>
+      </p>
+    ) : null;
   const pages = (className: string) =>
     nav.map((item: PageLink) => (
       <li key={item.id}>
@@ -112,6 +131,7 @@ export default function SiteFooter({ look: asked }: { look?: string | null }) {
             }`}
           >
             {brand("")}
+            {demo("text-center")}
             <p>{copyright}</p>
           </div>
         </div>
@@ -125,6 +145,7 @@ export default function SiteFooter({ look: asked }: { look?: string | null }) {
         <div className={`mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 pb-9 text-sm text-muted sm:flex-row sm:justify-between sm:px-6 ${motto ? "" : "pt-9"}`}>
           <div className={`flex w-full flex-col items-center gap-4 sm:flex-row sm:justify-between ${room}`}>
             {brand("")}
+            {demo("text-center")}
             <p>{copyright}</p>
           </div>
         </div>
@@ -145,7 +166,8 @@ export default function SiteFooter({ look: asked }: { look?: string | null }) {
               <ul className="flex flex-wrap justify-center gap-x-7 gap-y-3 text-sm text-muted">{pages("hover:text-fg focus-visible:outline-accent")}</ul>
             </nav>
           )}
-          <p className="mt-9 text-sm text-muted">{copyright}</p>
+          {demo("mt-9 text-muted")}
+          <p className={`text-sm text-muted ${text && words ? "mt-3" : "mt-9"}`}>{copyright}</p>
         </div>
       </footer>
     );
@@ -180,7 +202,10 @@ export default function SiteFooter({ look: asked }: { look?: string | null }) {
               </div>
             )}
           </div>
-          <p className={`mt-12 border-t border-line pt-6 text-center text-sm text-muted sm:text-left`}>{copyright}</p>
+          <div className={`mt-12 flex flex-col items-center gap-3 border-t border-line pt-6 text-sm text-muted sm:flex-row sm:justify-between ${room}`}>
+            <p>{copyright}</p>
+            {demo()}
+          </div>
         </div>
       </footer>
     );
@@ -204,6 +229,7 @@ export default function SiteFooter({ look: asked }: { look?: string | null }) {
             }`}
           >
             {brand("", true)}
+            {demo("", true)}
             <p>{copyright}</p>
           </div>
         </div>
@@ -218,6 +244,7 @@ export default function SiteFooter({ look: asked }: { look?: string | null }) {
         {brand("justify-center sm:justify-self-start")}
         <p className="text-center font-display text-lg font-bold tracking-tight text-fg">{motto}</p>
         <p className="text-center sm:text-right">© {year} {page.name}</p>
+        {demo("text-center sm:col-span-3")}
       </div>
     </footer>
   );

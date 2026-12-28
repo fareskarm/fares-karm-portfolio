@@ -28,7 +28,9 @@ import Settings from "./screens/Settings";
 import Sharing from "./screens/Sharing";
 import Skills from "./screens/Skills";
 import Tracking from "./screens/Tracking";
+import Welcome from "./screens/Welcome";
 import { AwardsScreen, ClientsScreen, CoursesScreen, TestimonialsScreen } from "./screens/lists";
+import { PUBLISH } from "./publish";
 import { readable } from "./readable";
 import SiteFeel from "./SiteFeel";
 import { s } from "./strings";
@@ -66,7 +68,7 @@ const built: Partial<Record<ScreenId, ComponentType>> = {
 const SLIM_KEY = "fk:menu";
 
 /** The side menu. `slim` is the collapsed form: icons only, each named on hover. */
-function SideMenu({ open, onPick, role, slim = false }: { open: NavItem; onPick: () => void; role: Role | null; slim?: boolean }) {
+function SideMenu({ open, onPick, role, slim = false }: { open: NavItem | null; onPick: () => void; role: Role | null; slim?: boolean }) {
   // For a member, or seen as a role, the menu holds only what the role opens.
   const groups = nav
     .map((group) => ({ ...group, items: group.items.filter((item) => !role || role.areas.includes(item.id)) }))
@@ -97,7 +99,7 @@ function SideMenu({ open, onPick, role, slim = false }: { open: NavItem; onPick:
           </p>
           <ul className={slim ? "space-y-0.5" : "mt-2 space-y-0.5"}>
             {group.items.map((item) => {
-              const active = item.id === open.id;
+              const active = item.id === open?.id;
               const tag = tagOf(item);
               return (
                 <li key={item.id}>
@@ -190,6 +192,8 @@ export default function Shell({
   const open = screens.find((item) => item.id === route) ?? first ?? screens.find((item) => item.id === HOME)!;
   const Screen = built[open.id];
   const draft = useDraft();
+  // The demo a visitor opens starts on a welcome, at /control itself.
+  const welcome = local && linked && !route;
   const closed = !!role && !role.areas.includes(open.id);
   const [menu, setMenu] = useState(false);
   // Publishing: asked first, then on its way, then done or failed.
@@ -215,12 +219,22 @@ export default function Shell({
 
   // /control itself, or an address that names no screen, lands on the first screen.
   useEffect(() => {
-    if (route !== open.id) history.replaceState(null, "", pathTo(open.id));
-  }, [route, open.id]);
+    if (!welcome && route !== open.id) history.replaceState(null, "", pathTo(open.id));
+  }, [welcome, route, open.id]);
 
   // Coming in from the sign-in, the page starts at its top.
   useEffect(() => {
     window.scrollTo(0, 0);
+  }, []);
+
+  // A screen that covers this bar (the hero's studio) has a Publish button that asks here.
+  useEffect(() => {
+    const onAsk = () => {
+      setSending("");
+      setAsk("publish");
+    };
+    window.addEventListener(PUBLISH, onAsk);
+    return () => window.removeEventListener(PUBLISH, onAsk);
   }, []);
 
   // The phone menu covers the page: the page behind it should not scroll, and Escape
@@ -346,7 +360,7 @@ export default function Shell({
             {slim ? <PanelLeftOpen className="size-5" aria-hidden /> : <PanelLeftClose className="size-5" aria-hidden />}
           </IconButton>
         </div>
-        <SideMenu open={open} onPick={() => {}} role={role} slim={slim} />
+        <SideMenu open={welcome ? null : open} onPick={() => {}} role={role} slim={slim} />
       </aside>
 
       {menu && (
@@ -359,7 +373,7 @@ export default function Shell({
                 <X className="size-5" aria-hidden />
               </IconButton>
             </div>
-            <SideMenu open={open} onPick={() => setMenu(false)} role={role} />
+            <SideMenu open={welcome ? null : open} onPick={() => setMenu(false)} role={role} />
           </div>
         </div>
       )}
@@ -368,6 +382,15 @@ export default function Shell({
         {local && (
           <p className="bg-[var(--brand-yellow)] px-4 py-2 text-center text-sm font-medium text-[var(--brand-navy)]">
             {s.demoBanner}
+            {linked && !welcome && (
+              <button
+                type="button"
+                onClick={() => go("")}
+                className="ml-2 font-semibold underline underline-offset-4 outline-offset-2 focus-visible:outline-2 focus-visible:outline-current"
+              >
+                {s.welcome.back}
+              </button>
+            )}
           </p>
         )}
 
@@ -399,7 +422,7 @@ export default function Shell({
               </button>
             )}
             <a
-              href={`/?preview${open.anchor ? `#${open.anchor}` : ""}`}
+              href={`/?preview${!welcome && open.anchor ? `#${open.anchor}` : ""}`}
               target="fk-preview"
               className="btn btn-line inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent"
             >
@@ -435,7 +458,9 @@ export default function Shell({
 
         <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 md:py-12">
           <SessionContext.Provider value={session}>
-            {closed ? (
+            {welcome ? (
+              <Welcome />
+            ) : closed ? (
               <p className="rounded-3xl border border-dashed border-line p-6 text-lg sm:p-8">{s.viewAs.closed}</p>
             ) : (
               <>

@@ -55,6 +55,8 @@ const LIMIT = 25 * 1024 * 1024;
 const UPLOADS = "media";
 const SITE_FOLDERS = ["work", "hero", "about", "tools"];
 const FOLDERS = [UPLOADS, ...SITE_FOLDERS];
+/** Where else a folder's pictures are: the film's scenes and the prints on them are shown with the film. */
+const INSIDE: Record<string, string[]> = { hero: ["hero/v2", "hero/v2/prints"] };
 /** Where a deleted picture is kept, in the project's folder and outside the site. */
 const BIN = "deleted-media";
 /** A file name of the library: plain letters, digits and dashes, and a known ending. */
@@ -115,7 +117,8 @@ async function manifest(root: string) {
     .catch(() => ({}) as Partial<FolderBook>);
   const labels = saved.labels && typeof saved.labels === "object" ? saved.labels : {};
   const added = Array.isArray(saved.added) ? saved.added.filter((slug) => typeof slug === "string" && SLUG.test(slug)) : [];
-  const inFolder = async (from: string) => {
+  const inFolder = async (key: string) => (await Promise.all([key, ...(INSIDE[key] ?? [])].map((from) => inPlace(from, key)))).flat();
+  const inPlace = async (from: string, key: string) => {
     const names = await readdir(join(pictures, from)).catch(() => [] as string[]);
     return Promise.all(
       names
@@ -123,7 +126,7 @@ async function manifest(root: string) {
         .map(async (name) => {
           const info = await stat(join(pictures, from, name));
           // Listed as the site's own: on a hosted site a file of the build cannot be deleted from the dashboard.
-          return { name, folder: from, url: `/${from}/${name}`, size: info.size, modified: Math.round(info.mtimeMs), site: true };
+          return { name, folder: key, url: `/${from}/${name}`, size: info.size, modified: Math.round(info.mtimeMs), site: true };
         }),
     );
   };
@@ -186,21 +189,24 @@ export default function mediaDev(): Plugin {
       /** Whether a key names a folder of the library. */
       const isFolder = (key: string, book: FolderBook) => FOLDERS.includes(key) || book.added.some((slug) => keyOf(slug) === key);
 
-      const entry = async (name: string, from = UPLOADS) => {
+      const entry = async (name: string, from = UPLOADS, key = from) => {
         const info = await stat(join(pictures, from, name));
         return {
           name,
-          folder: from,
+          folder: key,
           url: `/${from}/${name}`,
           size: info.size,
           modified: info.mtimeMs,
-          site: SITE_FOLDERS.includes(from),
+          site: SITE_FOLDERS.includes(key),
         };
       };
 
-      const inFolder = async (from: string) => {
-        const names = await readdir(join(pictures, from)).catch(() => [] as string[]);
-        return Promise.all(names.filter((name) => NAME.test(name)).map((name) => entry(name, from)));
+      const inFolder = async (key: string) => {
+        const places = [key, ...(INSIDE[key] ?? [])].map(async (from) => {
+          const names = await readdir(join(pictures, from)).catch(() => [] as string[]);
+          return Promise.all(names.filter((name) => NAME.test(name)).map((name) => entry(name, from, key)));
+        });
+        return (await Promise.all(places)).flat();
       };
 
       server.middlewares.use(async (request, response, next) => {

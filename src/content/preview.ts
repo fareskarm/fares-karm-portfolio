@@ -79,13 +79,29 @@ export function guardFrame() {
   );
 }
 
+declare global {
+  interface Window {
+    /** On a page in a frame: takes the draft straight from the dashboard around it, as it is typed. */
+    showDraft?: (content: SiteContent) => void;
+  }
+}
+
 /** Shows the draft on this page and keeps following it. Does nothing on an ordinary visit. */
 export function startPreview() {
   if (!isPreview()) return;
   // With no draft, the preview is the live site.
   const show = () => setContent(readLocalDraft() ?? getPublished());
   show();
+  // The hero's studio hands every change over at once. The saved copy, which comes a moment
+  // later, is then never newer.
+  let handed = false;
+  if (isFramed())
+    window.showDraft = (content) => {
+      handed = true;
+      setContent(content);
+    };
   window.addEventListener("storage", (event) => {
+    if (handed) return;
     if (event.key === DRAFT_KEY || event.key === null) show();
   });
 }

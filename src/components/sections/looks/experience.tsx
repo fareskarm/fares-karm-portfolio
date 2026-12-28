@@ -8,6 +8,8 @@ import Experience from "@/components/sections/Experience";
 // The track tones, the swatch, the chip and the festival number are the dial's own, so a
 // track is the same colour in every look.
 import tone from "@/components/sections/Experience.module.css";
+import { RoleTabs } from "@/components/sections/experience/RoleTabs";
+import { useRoleTabs } from "@/components/sections/experience/tabs";
 import { NOW, period, point, startYear, today } from "@/components/sections/experience/when";
 import { tracks } from "@/content/experience";
 import type { LookOf } from "@/content/looks";
@@ -18,7 +20,15 @@ import { column, headline, kicker, section, two } from "./kit";
 import { Out, SeeAll } from "./parts";
 import styles from "./experience.module.css";
 
-type LookProps = { experience: ExperienceContent; roles: RoleItem[] };
+type LookProps = {
+  experience: ExperienceContent;
+  /** The roles of the open tab. */
+  roles: RoleItem[];
+  /** Every role, whatever the tab: what the years of a chart are measured from. */
+  every: RoleItem[];
+  /** The name of the open tab. Empty under "All". */
+  tabName: string;
+};
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -29,6 +39,9 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
  */
 const latestFirst = (roles: RoleItem[]) =>
   [...roles].reverse().sort((a, b) => point(b.start, "start") - point(a.start, "start"));
+
+/** What a group of one track is headed: the tab's name when the whole tab is that one group, else the track's own. */
+const headingFor = (groups: number, tabName: string) => (groups === 1 && tabName ? tabName : undefined);
 
 /** The tracks that have a role to show, in their own order. */
 const tracksOf = (roles: RoleItem[]) => tracks.filter((track) => roles.some((role) => role.track === track.id));
@@ -46,13 +59,14 @@ function useFirst(roles: RoleItem[]) {
   return { shows, more };
 }
 
-/** The section around a look: its anchor, its column and the headline over it. */
-function Frame({ experience, children }: { experience: ExperienceContent; children: ReactNode }) {
+/** The section around a look: its anchor, its column, and the headline and the tabs over it. */
+function Frame({ experience, tabs, children }: { experience: ExperienceContent; tabs: ReactNode; children: ReactNode }) {
   return (
     <section id="experience" className={section}>
       <div className={column}>
         <p className={kicker}>{experience.kicker}</p>
         <h2 className={`${headline} max-w-3xl`}>{experience.headline}</h2>
+        {tabs}
         {children}
       </div>
     </section>
@@ -149,7 +163,7 @@ function More({ role, end = false }: { role: RoleItem; end?: boolean }) {
 function Timeline({ experience, roles }: LookProps) {
   const { shows, more } = useFirst(roles);
   return (
-    <Frame experience={experience}>
+    <>
       <div className="relative mt-14 md:mt-20">
         {/* The line: down the left edge on a phone, down the middle from a tablet up. */}
         <span aria-hidden className="absolute inset-y-0 left-[0.3125rem] border-l border-line md:left-1/2" />
@@ -162,7 +176,7 @@ function Timeline({ experience, roles }: LookProps) {
         </ol>
       </div>
       {more}
-    </Frame>
+    </>
   );
 }
 
@@ -207,10 +221,12 @@ function Stop({ role, experience, left }: { role: RoleItem; experience: Experien
 // ---------------------------------------------------------------------------------------
 // Lanes: a bar for each role across the years, so the roles that ran together are seen.
 
-function Lanes({ experience, roles }: LookProps) {
-  // The chart runs from the first role to the end of this year, as the dial does.
-  const first = Math.min(today.getFullYear(), Math.floor(Math.min(...roles.map((role) => point(role.start, "start")))));
+function Lanes({ experience, roles, every, tabName }: LookProps) {
+  // The chart runs from the first role to the end of this year, as the dial does. It keeps
+  // those years under every tab, so a bar stays where it was.
+  const first = Math.min(today.getFullYear(), Math.floor(Math.min(...every.map((role) => point(role.start, "start")))));
   const span = today.getFullYear() + 1 - first;
+  const heading = headingFor(tracksOf(roles).length, tabName);
   const years = Array.from({ length: span }, (_, index) => first + index);
   // A long career cannot name every year: the same thinning as around the dial.
   const labelEvery = span <= 12 ? 1 : span <= 24 ? 2 : 5;
@@ -236,7 +252,7 @@ function Lanes({ experience, roles }: LookProps) {
   };
 
   return (
-    <Frame experience={experience}>
+    <>
       <p className="mt-10 font-mono text-xs uppercase tracking-[0.12em] text-muted md:mt-14">
         <span className="md:hidden">Swipe the chart sideways. Tap a bar for its role.</span>
         <span className="hidden md:inline">Point at a bar for its role.</span>
@@ -273,7 +289,7 @@ function Lanes({ experience, roles }: LookProps) {
                 {/* The name of the track stays in sight while the chart moves under it. */}
                 <p className="sticky left-0 flex w-max items-center gap-2 font-mono text-xs uppercase tracking-[0.12em] text-muted">
                   <span className={tone.swatch} />
-                  {experience.tracks[track.id]}
+                  {heading ?? experience.tracks[track.id]}
                   <span className="text-[0.6875rem]">{two(own.length)}</span>
                 </p>
                 <div className="relative mt-2">
@@ -321,7 +337,7 @@ function Lanes({ experience, roles }: LookProps) {
           </div>
         </div>
       </div>
-    </Frame>
+    </>
   );
 }
 
@@ -397,7 +413,7 @@ function Lane({
 function Lines({ experience, roles }: LookProps) {
   const { shows, more } = useFirst(roles);
   return (
-    <Frame experience={experience}>
+    <>
       <ol className="mt-12 border-t border-line md:mt-16">
         {latestFirst(roles)
           .filter(shows)
@@ -424,7 +440,7 @@ function Lines({ experience, roles }: LookProps) {
           ))}
       </ol>
       {more}
-    </Frame>
+    </>
   );
 }
 
@@ -434,7 +450,7 @@ function Lines({ experience, roles }: LookProps) {
 function Cards({ experience, roles }: LookProps) {
   const { shows, more } = useFirst(roles);
   return (
-    <Frame experience={experience}>
+    <>
       <ul className="mt-12 grid gap-5 md:mt-16 md:grid-cols-2">
         {latestFirst(roles)
           .filter(shows)
@@ -456,7 +472,7 @@ function Cards({ experience, roles }: LookProps) {
           ))}
       </ul>
       {more}
-    </Frame>
+    </>
   );
 }
 
@@ -466,11 +482,12 @@ function Cards({ experience, roles }: LookProps) {
 // The columns side by side on a wide screen: as many as there are tracks with a role.
 const columnsFor = ["", "", "lg:grid-cols-2", "lg:grid-cols-3"];
 
-function Tracks({ experience, roles }: LookProps) {
+function Tracks({ experience, roles, tabName }: LookProps) {
   const { shows, more } = useFirst(roles);
   const groups = tracksOf(roles);
+  const heading = headingFor(groups.length, tabName);
   return (
-    <Frame experience={experience}>
+    <>
       <div className={`mt-12 grid gap-x-10 gap-y-14 md:mt-16 ${columnsFor[groups.length] ?? ""}`}>
         {groups.map((track) => {
           const own = latestFirst(roles.filter((role) => role.track === track.id));
@@ -478,13 +495,13 @@ function Tracks({ experience, roles }: LookProps) {
             <div key={track.id} className={tone[track.id]}>
               {/* The head of a column: a rule in the track's tone, its name, and how many roles it holds. */}
               <div className="flex items-baseline justify-between gap-4 border-t-2 pt-4" style={{ borderColor: "var(--tone)" }}>
-                <h3 className="text-2xl font-extrabold tracking-tight">{experience.tracks[track.id]}</h3>
+                <h3 className="text-2xl font-extrabold tracking-tight">{heading ?? experience.tracks[track.id]}</h3>
                 <p className="font-mono text-xs text-muted">{two(own.length)}</p>
               </div>
               {/* Every role of the track is named in its column, so no column stands empty.
                   The roles that show first are told in full; the others keep to a line each
                   until "See all" opens them. */}
-              <ol className="mt-5">
+              <ol className={`mt-5 ${groups.length === 1 ? "lg:grid lg:grid-cols-2 lg:gap-x-10" : ""}`}>
                 {own.map((role) =>
                   shows(role) ? (
                     <li key={role.id} className={`border-t border-line py-6 ${tone.row}`}>
@@ -512,7 +529,7 @@ function Tracks({ experience, roles }: LookProps) {
         })}
       </div>
       {more}
-    </Frame>
+    </>
   );
 }
 
@@ -529,6 +546,31 @@ export default function ExperienceLooks({ look }: { look: string }) {
   const { experience } = useContent();
   const roles = useMemo(() => shownRoles(experience), [experience]);
   if (!Object.hasOwn(looks, look)) return <Experience />;
-  const Look = looks[look as keyof typeof looks];
-  return roles.length ? <Look experience={experience} roles={roles} /> : null;
+  return roles.length ? <Filtered look={looks[look as keyof typeof looks]} experience={experience} roles={roles} /> : null;
+}
+
+/** A look under its tabs. Each tab draws the look afresh, folded again to what shows first. */
+function Filtered({ look: Look, experience, roles }: { look: ComponentType<LookProps>; experience: ExperienceContent; roles: RoleItem[] }) {
+  const { tabs, tab, name, shown, pick } = useRoleTabs(experience, roles);
+  // The roles arrive softly after a tab is pressed, not when the page opens.
+  const [pressed, setPressed] = useState(false);
+  return (
+    <Frame
+      experience={experience}
+      tabs={
+        <RoleTabs
+          tabs={tabs}
+          tab={tab}
+          onPick={(next) => {
+            setPressed(true);
+            pick(next);
+          }}
+        />
+      }
+    >
+      <div key={tab} className={pressed ? styles.arrive : undefined}>
+        <Look experience={experience} roles={shown} every={roles} tabName={name} />
+      </div>
+    </Frame>
+  );
 }

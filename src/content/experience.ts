@@ -9,6 +9,20 @@ export const tracks: { id: TrackId; label: string }[] = [
   { id: "studios", label: "Work" },
 ];
 
+/** A tab over the roles. The dashboard adds, names, orders and deletes them. */
+export interface RoleTab {
+  id: string;
+  label: string;
+}
+
+export const roleTabs: RoleTab[] = [
+  { id: "full-time", label: "Full-time" },
+  { id: "part-time", label: "Part-time" },
+  { id: "freelance", label: "Freelance" },
+  { id: "volunteer", label: "Volunteer" },
+  { id: "education", label: "Education" },
+];
+
 /** A scouting festival on the Cairo University ring. */
 export interface Mark {
   year: number;
@@ -21,6 +35,8 @@ export interface Role {
   title: string;
   org: string;
   track: TrackId;
+  /** The ids of the tabs it is under. Under none, it shows only in "All". */
+  tabs?: string[];
   /** "2019" or "2019-01". */
   start: string;
   /** Same format. Left out while the role is still running. */
@@ -40,6 +56,7 @@ export const roles: Role[] = [
     title: "Bachelor of Laws",
     org: "Cairo University",
     track: "education",
+    tabs: ["education"],
     start: "2017-09",
     end: "2021-06",
     note: "Law on paper. The scouting, and the design, started here.",
@@ -48,6 +65,7 @@ export const roles: Role[] = [
     title: "Media Advisor",
     org: "Scout of Law · Faculty of Law rovers, Cairo University",
     track: "scouting",
+    tabs: ["volunteer"],
     start: "2017",
     steps: ["Trainee", "Leader", "Media advisor"],
     note: "Started as a trainee, learned to design in the media committee, and went through every rank of the clan up to media advisor, the role I hold today.",
@@ -56,6 +74,7 @@ export const roles: Role[] = [
     title: "Media Team Leader",
     org: "Cairo University scout media team",
     track: "scouting",
+    tabs: ["volunteer"],
     start: "2019-01",
     marks: [
       { year: 2022, label: "42", kind: "led" },
@@ -70,6 +89,7 @@ export const roles: Role[] = [
     title: "Media Commissioner",
     org: "Giza Sea Scout Association",
     track: "scouting",
+    tabs: ["volunteer"],
     start: "2020",
     end: "2022",
     note: "Design, photography and video for the association's events and channels.",
@@ -78,6 +98,7 @@ export const roles: Role[] = [
     title: "Member · Design & Media",
     org: "Egyptian Sea Scouts",
     track: "scouting",
+    tabs: ["volunteer"],
     start: "2020",
     note: "Visual identity, event coverage and social content.",
   },
@@ -85,6 +106,7 @@ export const roles: Role[] = [
     title: "Video Editor & Photographer",
     org: "Campfire",
     track: "studios",
+    tabs: ["part-time"],
     // The dates are those of the media part.
     start: "2021-07",
     end: "2021-08",
@@ -95,6 +117,7 @@ export const roles: Role[] = [
     title: "Senior Digital Designer & Partner",
     org: "Digital Helpers Club",
     track: "studios",
+    tabs: ["full-time"],
     start: "2022-04",
     pausedFrom: "2024", // the year Ibtekr Club started
     note: "Websites, brand identities and campaigns for client businesses. On hold as a company since 2024; Safwat Kamal and I still deliver projects under its name.",
@@ -103,6 +126,7 @@ export const roles: Role[] = [
     title: "Product Designer",
     org: "Designer Wear",
     track: "studios",
+    tabs: ["freelance"],
     start: "2023",
     end: "2024",
     note: "Designed the products, mostly T-shirts. They printed, made and shipped them. The project closed in 2024.",
@@ -112,6 +136,7 @@ export const roles: Role[] = [
     title: "Founding Partner & Design Team Lead",
     org: "Ibtekr Club",
     track: "studios",
+    tabs: ["full-time"],
     start: "2024",
     note: "Photography, identity and marketing for handmade makers.",
   },
@@ -119,6 +144,7 @@ export const roles: Role[] = [
     title: "Founder & Creative Lead",
     org: "Gowaak",
     track: "studios",
+    tabs: ["part-time"],
     start: "2025",
     note: "The brand I founded and lead creatively: the idea, the identity, the product designs and the content. It sells printed everyday products and runs the party game Meen Fel Shella.",
     link: { label: "Visit gowaak.com", href: "https://www.gowaak.com/" },
@@ -127,6 +153,7 @@ export const roles: Role[] = [
     title: "Multidisciplinary Designer",
     org: "OCTA Studio",
     track: "studios",
+    tabs: ["part-time"],
     start: "2026",
     note: "Everything creative the studio needs, whatever the job: from its own identity and brand applications to theatre posters and art direction.",
   },
@@ -134,6 +161,7 @@ export const roles: Role[] = [
     title: "Freelance Designer",
     org: "Direct clients and e3mel",
     track: "studios",
+    tabs: ["freelance"],
     start: "2024", // the first direct client; e3mel came in 2026
     note: "Branding, graphics, UI/UX and video for direct clients, and since 2026 through e3mel, an Egyptian marketplace where clients post a job and makers send their offers.",
     link: { label: "Hire me on e3mel", href: "https://e3mel.com/creator/fars.krm?src=cr_bio" },

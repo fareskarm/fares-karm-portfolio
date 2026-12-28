@@ -2,7 +2,8 @@
 // toolkit.ts, hero-scenes.ts): their shapes as the dashboard edits them, and the values
 // the site was built with. The store keeps one of each in the content document.
 
-import { roles, tracks, type Role, type TrackId } from "./experience";
+import { roles, roleTabs, tracks, type Role, type RoleTab, type TrackId } from "./experience";
+import { builtInFilm, type FilmSettings } from "./hero-film";
 import { heroScenes, type HeroScene } from "./hero-scenes";
 import { about, contact, founder } from "./site";
 import { skills, tools, type Tool } from "./toolkit";
@@ -108,6 +109,8 @@ export interface ExperienceContent {
   lead: string;
   /** What the three colours of the dial are called under it. */
   tracks: Record<TrackId, string>;
+  /** The tabs over the roles, after "All", in their order. */
+  tabs: RoleTab[];
   /** In the order of the dial: the first is the innermost ring. */
   roles: RoleItem[];
 }
@@ -140,6 +143,8 @@ export type SceneItem = HeroScene & { hidden?: boolean };
 export interface HeroContent {
   /** The photographs of the film, in the order the camera dives through them. */
   scenes: SceneItem[];
+  /** How the film is told: its story, cuts, effects and the way its words come in. */
+  film: FilmSettings;
   /** The card the film ends on. */
   end: {
     headline: string;
@@ -180,6 +185,7 @@ export const builtInExperience: ExperienceContent = {
   headline: "Never one job at a time.",
   lead: "Turn the dial to any year: the rings that light up were running then. Point at a ring to see which role it is.",
   tracks: Object.fromEntries(tracks.map((track) => [track.id, track.label])) as Record<TrackId, string>,
+  tabs: roleTabs,
   roles: listed("role", roles),
 };
 
@@ -192,6 +198,7 @@ export const builtInToolkit: ToolkitContent = {
 
 export const builtInHero: HeroContent = {
   scenes: heroScenes,
+  film: builtInFilm,
   end: {
     headline: "Be Different.",
     line: "Fares Karm · Senior Multidisciplinary Designer · Egypt",

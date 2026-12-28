@@ -2,6 +2,7 @@
 // links, and the buttons of the filter tabs.
 
 import { Arrow } from "@/components/icons";
+import { TabButton } from "@/components/sections/TabButton";
 import { behanceProfile, youtubeChannel } from "@/content/projects";
 import type { Filter } from "./list";
 
@@ -46,21 +47,13 @@ export function WorkTabs({
   filter: Filter;
   onChoose: (next: Filter, button: HTMLButtonElement) => void;
 }) {
-  return tabs.map((tab) => {
-    const active = tab.filter === filter;
-    return (
-      <button
-        key={tab.filter}
-        type="button"
-        aria-pressed={active}
-        onClick={(event) => onChoose(tab.filter, event.currentTarget)}
-        className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold -outline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
-          active ? "border-fg bg-fg text-bg" : "border-line hover:border-accent hover:text-accent"
-        }`}
-      >
-        {tab.filter}
-        <span className={`font-mono text-xs font-medium ${active ? "opacity-60" : "text-muted"}`}>{tab.count}</span>
-      </button>
-    );
-  });
+  return tabs.map((tab) => (
+    <TabButton
+      key={tab.filter}
+      label={tab.filter}
+      count={tab.count}
+      active={tab.filter === filter}
+      onChoose={(button) => onChoose(tab.filter, button)}
+    />
+  ));
 }

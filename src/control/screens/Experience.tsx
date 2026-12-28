@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
 import { Trash2 } from "lucide-react";
-import { tracks, type Mark, type TrackId } from "@/content/experience";
+import { tracks, type Mark, type RoleTab, type TrackId } from "@/content/experience";
 import type { ExperienceContent, RoleItem } from "@/content/parts";
 import { LATEST_ROLES, rolesShownFirst } from "@/lib/firstShown";
 import { useDraft } from "../draftContext";
 import { AddButton, EditorPanel, Line, Text, TextLink, TextList } from "../fields";
 import { isWebLink } from "../links";
+import { inserted, moved, newId } from "../listTools";
 import { s } from "../strings";
+import TabsPanel from "../TabsPanel";
 import { Chip, Choice, Field, IconButton, Panel, Switch } from "../ui";
 import ListScreen from "./ListScreen";
 
@@ -101,7 +103,7 @@ function check(role: RoleItem, standing: Standing): Errors {
     found.marks = t.errors.mark;
   return found;
 }
-const emptyRole: RoleItem = { id: "", title: "", org: "", track: "studios", start: "", note: "" };
+const emptyRole: RoleItem = { id: "", title: "", org: "", track: "studios", start: "", note: "", tabs: [] };
 
 /**
  * The form of one role. It follows its answers: "Ended" asks when, "On hold" asks since
@@ -111,12 +113,15 @@ const emptyRole: RoleItem = { id: "", title: "", org: "", track: "studios", star
 function RoleEditor({
   role,
   trackNames,
+  tabs,
   onSave,
   onDelete,
   onClose,
 }: {
   role: RoleItem | null;
   trackNames: Record<TrackId, string>;
+  /** The tabs a role can be put under. */
+  tabs: RoleTab[];
   onSave: (next: RoleItem) => void;
   onDelete: () => void;
   onClose: () => void;
@@ -184,6 +189,30 @@ function RoleEditor({
           ))}
         </div>
       </div>
+
+      {tabs.length > 0 && (
+        <div>
+          <p className="text-sm font-semibold">{f.tabs}</p>
+          <p className="mt-1 text-sm leading-snug text-muted">{f.tabsHint}</p>
+          <div role="group" aria-label={f.tabs} className="mt-2 flex flex-wrap gap-2">
+            {tabs.map((tab) => {
+              const on = !!form.tabs?.includes(tab.id);
+              return (
+                <Chip
+                  key={tab.id}
+                  on={on}
+                  // Kept in the order of the tabs, whatever order they were picked in.
+                  onClick={() =>
+                    set({ tabs: tabs.map(({ id }) => id).filter((id) => (id === tab.id ? !on : form.tabs?.includes(id))) })
+                  }
+                >
+                  {tab.label}
+                </Chip>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <DateField label={f.start} value={form.start} error={errors.start} onChange={(start) => set({ start })} />
 
@@ -316,14 +345,50 @@ export default function Experience() {
   const set = (patch: Partial<ExperienceContent>) =>
     change((now) => ({ ...now, experience: { ...now.experience, ...patch } }));
 
+  type Edit = (now: ExperienceContent) => Partial<ExperienceContent>;
+  const edit = (next: Edit) => change((now) => ({ ...now, experience: { ...now.experience, ...next(now.experience) } }));
+  const removeTab = (id: string) => {
+    const at = experience.tabs.findIndex((tab) => tab.id === id);
+    const tab = experience.tabs[at];
+    const held = new Map(experience.roles.map((role) => [role.id, role.tabs?.indexOf(id) ?? -1]));
+    edit((now) => ({
+      tabs: now.tabs.filter((other) => other.id !== id),
+      roles: now.roles.map((role) => (role.tabs?.includes(id) ? { ...role, tabs: role.tabs.filter((other) => other !== id) } : role)),
+    }));
+    // Undone, the tab comes back to its place with the roles it held.
+    return () =>
+      edit((now) => ({
+        tabs: inserted(now.tabs, at, tab),
+        roles: now.roles.map((role) => {
+          const place = held.get(role.id) ?? -1;
+          return place < 0 ? role : { ...role, tabs: inserted(role.tabs ?? [], place, id) };
+        }),
+      }));
+  };
+  const tabNames = (role: RoleItem) => experience.tabs.filter((tab) => role.tabs?.includes(tab.id)).map((tab) => tab.label);
+
   return (
     <ListScreen
+      lead={
+        <TabsPanel
+          tabs={experience.tabs.map((tab) => ({
+            ...tab,
+            count: experience.roles.filter((role) => role.tabs?.includes(tab.id)).length,
+          }))}
+          noun={t.noun}
+          about={t.tabsAbout}
+          onAdd={(label) => edit((now) => ({ tabs: [...now.tabs, { id: newId("tab"), label }] }))}
+          onRename={(id, label) => edit((now) => ({ tabs: now.tabs.map((tab) => (tab.id === id ? { ...tab, label } : tab)) }))}
+          onMove={(id, to) => edit((now) => ({ tabs: moved(now.tabs, now.tabs.findIndex((tab) => tab.id === id), to) }))}
+          onRemove={removeTab}
+        />
+      }
       words={t}
       items={experience.roles}
       onChange={(edit) => change((now) => ({ ...now, experience: { ...now.experience, roles: edit(now.experience.roles) } }))}
       primary={(role) => role.title}
-      secondary={(role) => `${period(role)} · ${role.org}`}
-      searchText={(role) => `${role.title} ${role.org} ${role.note} ${role.start}`}
+      secondary={(role) => [period(role), role.org, ...tabNames(role)].join(" · ")}
+      searchText={(role) => `${role.title} ${role.org} ${role.note} ${role.start} ${tabNames(role).join(" ")}`}
       star={star}
       idPrefix="role"
       editor={({ item, onSave, onDelete, onClose }) => (
@@ -331,6 +396,7 @@ export default function Experience() {
           key={item?.id ?? "new"}
           role={item}
           trackNames={experience.tracks}
+          tabs={experience.tabs}
           onSave={onSave}
           onDelete={onDelete}
           onClose={onClose}

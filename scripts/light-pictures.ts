@@ -19,7 +19,7 @@ import { heroScenes } from "../src/content/hero-scenes.ts";
 
 const NAME = "virtual:light-pictures";
 /** The folders of public whose pictures get a copy, and the smaller widths made besides the full one. */
-const FOLDERS: Record<string, number[]> = { hero: [], "hero/v2": [], about: [720], work: [800] };
+const FOLDERS: Record<string, number[]> = { hero: [], "hero/v2": [], "hero/v2/prints": [], about: [720], work: [800] };
 /** High enough that the copy cannot be told from the picture by eye. */
 const QUALITY = 66;
 const EFFORT = 5;

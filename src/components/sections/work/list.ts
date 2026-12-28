@@ -66,4 +66,4 @@ export const shownNote = (shown: number, all: number, filter: Filter) =>
 
 /** What the button of a project says, by where the project is shown. */
 export const viewLabel = (project: Project) =>
-  project.source === "youtube" ? "View on YouTube" : project.source === "behance" ? "View on Behance" : "View project";
+  project.source === "youtube" ? "View on YouTube" : project.source === "behance" ? "View on Behance" : project.action || "View project";

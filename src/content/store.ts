@@ -8,6 +8,7 @@
 
 import { useSyncExternalStore } from "react";
 import { clients, type Client } from "./clients";
+import { hangPrints } from "./hero-scenes";
 import { settle } from "./draw";
 import { awards, courses, type Award, type Course } from "./learning";
 import { builtInPage, completePage, type PageSettings } from "./page";
@@ -145,6 +146,27 @@ function founderOf(saved: unknown): unknown {
   return { ...rest, products: [{ id: "product-1", ...product }] };
 }
 
+const tabOfTrack = { studios: "full-time", scouting: "volunteer", education: "education" };
+
+/**
+ * A copy saved before the roles had tabs: each role goes under the tabs of the built-in role
+ * at the same place, or the tab nearest its colour.
+ */
+function withTabs(experience: ExperienceContent, saved: unknown): ExperienceContent {
+  if (Array.isArray((saved as Partial<ExperienceContent> | undefined)?.tabs)) return experience;
+  const known = new Map(builtIn.experience.roles.map((role) => [role.org, role.tabs]));
+  return {
+    ...experience,
+    roles: experience.roles.map((role) => ({ ...role, tabs: role.tabs ?? known.get(role.org) ?? [tabOfTrack[role.track]] })),
+  };
+}
+
+/** The film of a saved copy: a desk whose prints were painted into its photograph gets them as pieces. */
+function heroOf(saved: unknown): HeroContent {
+  const hero = fill(builtIn.hero, saved);
+  return { ...hero, scenes: hero.scenes.map(hangPrints) };
+}
+
 /** A saved copy made whole: whatever it lacks, or holds in the wrong shape, comes from the built-in content. */
 export function complete(saved: unknown): SiteContent {
   if (!saved || typeof saved !== "object") return builtIn;
@@ -159,10 +181,10 @@ export function complete(saved: unknown): SiteContent {
     awards: list(copy.awards, builtIn.awards),
     testimonials: list(copy.testimonials, builtIn.testimonials),
     clients: list(copy.clients, builtIn.clients),
-    hero: fill(builtIn.hero, copy.hero),
+    hero: heroOf(copy.hero),
     about: fill(builtIn.about, copy.about),
     founder: fill(builtIn.founder, founderOf(copy.founder)),
-    experience: fill(builtIn.experience, copy.experience),
+    experience: withTabs(fill(builtIn.experience, copy.experience), copy.experience),
     toolkit: fill(builtIn.toolkit, copy.toolkit),
     contact: fill(builtIn.contact, copy.contact),
     page: completePage(copy.page),

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { KEEP_DAYS, type TrackingSettings } from "@/content/site-settings";
 import { getPublished } from "@/content/store";
+import { linked } from "@/lib/linked";
 import type { Visit } from "@/lib/visits";
 import { backend } from "../data/backend";
 import { useDraft } from "../draftContext";
@@ -226,7 +227,18 @@ export default function Analytics() {
     <div>
       <ScreenHead kicker={s.groups.insights} title={t.title} lead={t.lead} />
       {backend?.kind === "local" && (
-        <p className="mt-4 max-w-2xl rounded-2xl border border-dashed border-line px-4 py-3 text-sm leading-relaxed text-muted">{t.local}</p>
+        <p className="mt-4 max-w-2xl rounded-2xl border border-dashed border-line px-4 py-3 text-sm leading-relaxed text-muted">
+          {linked ? (
+            <>
+              <span className="mr-2 inline-block rounded-full bg-[var(--brand-yellow)] px-2.5 py-0.5 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[var(--brand-navy)]">
+                {t.sampleTag}
+              </span>
+              {t.sample}
+            </>
+          ) : (
+            t.local
+          )}
+        </p>
       )}
 
       {/* The period, in one row over everything it filters. */}

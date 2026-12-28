@@ -194,13 +194,20 @@ export interface Backend {
   changePassword?(password: string): Promise<void>;
 }
 
-// With a Firebase project linked the dashboard signs in for real. "Open local demo" on its
+// With a Firebase project linked the dashboard signs in for real. "Open the demo" on its
 // sign-in page marks this tab as a demo and loads the page again, and from then until the
 // demo is left the tab works on the local demo: a visitor shown the dashboard can try every
 // screen, and nothing they do leaves their browser.
 // With no project linked there is only the local demo, and only while developing.
+// The site's own links open it with ?demo in the address (lib/demo.ts), which marks the tab
+// before anything is chosen: a visitor lands inside, not at the sign-in page.
 const inDemo = () => {
   try {
+    if (new URLSearchParams(location.search).has("demo")) {
+      sessionStorage.setItem(DEMO_KEY, "1");
+      // Out of the address again, or leaving the demo would load it and come straight back.
+      history.replaceState(null, "", location.pathname);
+    }
     return sessionStorage.getItem(DEMO_KEY) !== null;
   } catch {
     return false;

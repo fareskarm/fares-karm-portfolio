@@ -258,6 +258,19 @@ export default function Chrome() {
               />
             )}
           </Field>
+          {(["text", "link"] as const).map((part) => (
+            <Field key={part} label={part === "text" ? t.footer.demo : t.footer.demoLink} hint={part === "text" ? t.footer.demoHint : undefined}>
+              {({ id, describedBy }) => (
+                <input
+                  id={id}
+                  value={page.footer.demo[part]}
+                  onChange={(event) => set({ footer: { ...page.footer, demo: { ...page.footer.demo, [part]: event.target.value } } })}
+                  aria-describedby={describedBy}
+                  className="control-input"
+                />
+              )}
+            </Field>
+          ))}
           <div>
             <p className="text-sm font-semibold">{`3 · ${t.footer.copyright}`}</p>
             <p className="mt-1 text-sm leading-snug text-muted">{t.footer.copyrightHint}</p>

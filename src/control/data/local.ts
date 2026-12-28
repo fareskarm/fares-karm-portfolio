@@ -7,7 +7,9 @@
 // it and nothing is uploaded, because there is nowhere of theirs to send it.
 
 import { clearLocalDraft, DRAFT_KEY, readLocalDraft, writeLocalDraft } from "@/content/preview";
+import { getPublished, type SiteContent } from "@/content/store";
 import { linked } from "@/lib/linked";
+import { liveSettled } from "@/lib/live";
 import { s } from "../strings";
 import type { Backend, MediaFolder, MediaItem, MediaStore, Session } from "./backend";
 import { localTeam, localVersions, localVisits } from "./localStores";
@@ -21,7 +23,27 @@ const hosted = !import.meta.env.DEV;
 const shut = async (): Promise<never> => {
   throw new Error("demo");
 };
-const demo: Session = { email: "", name: "Local demo", owner: true };
+const demo: Session = { email: "", name: "Demo", owner: true };
+
+/** The covers of the projects the live site keeps hidden, taken out of the demo with them. */
+const hiddenCovers = new Set<string>();
+
+/**
+ * The live site without its hidden projects: what the demo starts from. What is hidden
+ * there is the owner's business, not a visitor's.
+ */
+async function shownSite(): Promise<SiteContent> {
+  await liveSettled();
+  const site = getPublished();
+  for (const project of site.work.projects) if (project.hidden) hiddenCovers.add(project.cover);
+  return { ...site, work: { ...site.work, projects: site.work.projects.filter((project) => !project.hidden) } };
+}
+
+/** The site's own pictures, without the covers of its hidden projects. */
+const shownLibrary: MediaStore["list"] = async () => {
+  const library = await siteLibrary();
+  return { ...library, items: library.items.filter((item) => !hiddenCovers.has(item.url)) };
+};
 
 // The header is what tells the dev server the request is the dashboard's own.
 const ask = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
@@ -54,7 +76,7 @@ const devMedia: MediaStore = {
 
 /** On a built site the demo lists the site's own pictures, and takes no file. */
 const media: MediaStore = hosted
-  ? { list: siteLibrary, upload: shut, addFolder: shut, renameFolder: shut, removeFolder: shut, uploadFile: shut, remove: shut }
+  ? { list: shownLibrary, upload: shut, addFolder: shut, renameFolder: shut, removeFolder: shut, uploadFile: shut, remove: shut }
   : devMedia;
 
 export const localBackend: Backend = {
@@ -71,6 +93,8 @@ export const localBackend: Backend = {
     // Beside a real sign-in, leaving the demo goes back to it (data/backend.ts).
     if (linked) location.reload();
   },
+  // With no project linked the built-in content is live, and it is his own computer.
+  loadPublished: linked ? shownSite : undefined,
   loadDraft: async () => readLocalDraft(),
   saveDraft: async (content) => writeLocalDraft(content),
   clearDraft: async () => clearLocalDraft(),

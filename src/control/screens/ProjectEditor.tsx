@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } f
 import { Trash2, X } from "lucide-react";
 import { projectLabels, whoPrefix, type Project, type ProjectLabel } from "@/content/projects";
 import { useDraft } from "../draftContext";
-import { isBehance, isPictureAddress, isWebLink, isYoutubeCover, smallerYoutubeCover, youtubeCover, youtubeId } from "../links";
+import { isBehance, isPageAddress, isPictureAddress, isWebLink, isYoutubeCover, smallerYoutubeCover, youtubeCover, youtubeId } from "../links";
 import NamePicker from "../NamePicker";
 import PictureTools from "../PictureTools";
 import { placesOf, type Places } from "../places";
@@ -14,11 +14,15 @@ const FIRST_YEAR = 2000;
 
 type Errors = Partial<Record<"title" | "href" | "cover" | "categories" | "year", string>>;
 
+/** Ways a project comes about that leave nobody to name. */
+const nameless = (label: ProjectLabel): label is "Concept" | "Personal" => label === "Concept" || label === "Personal";
+
 function check(project: Project): Errors {
   const errors: Errors = {};
   const lastYear = new Date().getFullYear() + 1;
   if (!project.title.trim()) errors.title = t.errors.title;
-  if (!isWebLink(project.href)) errors.href = t.errors.link;
+  if (project.source === "site" ? !isPageAddress(project.href) : !isWebLink(project.href))
+    errors.href = project.source === "site" ? t.errors.page : t.errors.link;
   if (!isPictureAddress(project.cover)) errors.cover = t.errors.cover;
   if (!project.categories.length) errors.categories = t.errors.fields;
   if (!Number.isInteger(project.year) || project.year < FIRST_YEAR || project.year > lastYear)
@@ -80,7 +84,7 @@ export default function ProjectEditor({
   // The cover is the video's own picture: nothing to upload unless he wants another.
   const ownCover = !!video && isYoutubeCover(form.cover);
   const choosing = !ownCover || changing;
-  const who = form.label === "Concept" ? null : t.who[form.label];
+  const who = nameless(form.label) ? null : t.who[form.label];
 
   const clients = useMemo(() => content.clients.map((client) => client.name), [content.clients]);
   // The names offered for each way a project came about, read from the Experience list.
@@ -147,10 +151,11 @@ export default function ProjectEditor({
       ...form,
       title: form.title.trim(),
       href: form.href.trim(),
+      action: (form.source === "site" && form.action?.trim()) || undefined,
       cover: form.cover.trim(),
       coverAlt: form.coverAlt.trim() || form.title.trim(),
       discipline: form.discipline.trim(),
-      company: (form.label !== "Concept" && form.company?.trim()) || undefined,
+      company: (!nameless(form.label) && form.company?.trim()) || undefined,
       // An untouched line keeps its "sample" mark; a rewritten one is real.
       result: !result ? undefined : result === project.result?.text ? project.result : { text: result },
       featured: form.featured || undefined,
@@ -234,7 +239,7 @@ export default function ProjectEditor({
                   search={t.whoSearch}
                 />
               ) : (
-                <p className="text-sm text-muted">{t.concept}</p>
+                <p className="text-sm text-muted">{form.label === "Personal" ? t.personal : t.concept}</p>
               )}
             </Follows>
           </fieldset>
@@ -266,6 +271,20 @@ export default function ProjectEditor({
                   />
                 )}
               </Field>
+              {form.source === "site" && (
+                <Field label={t.action} hint={t.actionHint}>
+                  {({ id, describedBy }) => (
+                    <input
+                      id={id}
+                      value={form.action ?? ""}
+                      onChange={(event) => set("action", event.target.value)}
+                      placeholder={t.actionExample}
+                      aria-describedby={describedBy}
+                      className="control-input"
+                    />
+                  )}
+                </Field>
+              )}
             </Follows>
           </fieldset>
 

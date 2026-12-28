@@ -6,6 +6,8 @@ import { rolesShownFirst } from "@/lib/firstShown";
 import styles from "./Experience.module.css";
 // Shared with the other looks of this section (looks/experience.tsx).
 import { NOW, period, point, startYear, today } from "./experience/when";
+import { ALL, underTab, useRoleTabs } from "./experience/tabs";
+import { RoleTabs } from "./experience/RoleTabs";
 import { whenReached } from "@/lib/reach";
 
 const kicker = "font-mono text-xs font-semibold uppercase tracking-[0.2em] text-accent";
@@ -18,6 +20,8 @@ const C = SIZE / 2;
 const GAP = 36;
 const TURN = 360 - GAP;
 const SWEEP_MS = 5200;
+// After a tab is chosen the hand runs over its years at this quicker pace.
+const TAB_SWEEP_MS = 1800;
 // The rings share the band between these two radii, however many roles there are:
 // more roles, thinner rings. Up to 8 roles they keep their full size.
 const RING_IN = 62;
@@ -97,9 +101,22 @@ function Dial({ experience, roles }: { experience: ExperienceContent; roles: Rol
 
   // The list beside the dial shows only the starred roles, or the latest few, about as
   // tall as the dial; the others wait behind "See all". The dial always draws every role.
-  const shownFirst = useMemo(() => new Set(rolesShownFirst(roles).map((role) => role.id)), [roles]);
+  // A tab keeps its own roles in the list, and lights their rings on the dial.
+  const { tabs, tab, name: tabName, shown, pick: pickTab } = useRoleTabs(experience, roles);
+  const shownFirst = useMemo(() => new Set(rolesShownFirst(shown).map((role) => role.id)), [shown]);
   const [all, setAll] = useState(false);
-  const whole = all || shownFirst.size === roles.length;
+  const whole = all || shownFirst.size === shown.length;
+
+  // The tab as the script of the dial reads it, and the way to tell the script it changed.
+  const tabRef = useRef(tab);
+  const nameRef = useRef("");
+  const turnRef = useRef<() => void>(undefined);
+  useEffect(() => {
+    nameRef.current = tabName;
+    if (tabRef.current === tab) return;
+    tabRef.current = tab;
+    turnRef.current?.();
+  }, [tab, tabName]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -119,9 +136,8 @@ function Dial({ experience, roles }: { experience: ExperienceContent; roles: Rol
     const tipTitle = one<HTMLElement>("[data-tip-title]");
     const tipOrg = one<HTMLElement>("[data-tip-org]");
     const count = one<HTMLElement>("[data-count]");
-    const countWork = one<HTMLElement>("[data-count-work]");
-    const countVolunteer = one<HTMLElement>("[data-count-volunteer]");
-    const countYear = one<HTMLElement>("[data-count-year]");
+    const countWord = one<HTMLElement>("[data-count-word]");
+    const countOf = one<HTMLElement>("[data-count-of]");
     const slider = one<HTMLInputElement>("[data-slider]");
     const replay = one<HTMLButtonElement>("[data-replay]");
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -130,10 +146,11 @@ function Dial({ experience, roles }: { experience: ExperienceContent; roles: Rol
       const year = String(Math.min(Math.floor(time), today.getFullYear()));
       hand.setAttribute("transform", `rotate(${angle(time).toFixed(2)} ${C} ${C})`);
       yearText.textContent = year;
-      countYear.textContent = year;
 
+      const open = tabRef.current;
       let work = 0;
       let volunteer = 0;
+      let ofTab = 0;
       rings.forEach((ring, index) => {
         // A role that only just began has no length yet: it shows from its first day.
         const length = ring.live - ring.from;
@@ -142,12 +159,15 @@ function Dial({ experience, roles }: { experience: ExperienceContent; roles: Rol
         arcs[index].dataset.show = String(part > 0);
 
         if (stateAt(ring, time) !== "on") return;
+        if (underTab(ring.role, open)) ofTab += 1;
         if (ring.role.track === "studios") work += 1;
         if (ring.role.track === "scouting") volunteer += 1;
       });
-      count.textContent = String(work + volunteer);
-      countWork.textContent = String(work);
-      countVolunteer.textContent = String(volunteer);
+      // With every role shown the count is of work and volunteering; under a tab, of its roles.
+      const running = open === ALL ? work + volunteer : ofTab;
+      count.textContent = String(running);
+      countWord.textContent = `${running === 1 ? "role" : "roles at once"} in ${year}${open === ALL ? ":" : ""}`;
+      countOf.textContent = open === ALL ? `${work} work + ${volunteer} volunteer` : nameRef.current;
       for (const mark of marks) mark.dataset.on = String(time >= Number(mark.dataset.mark));
       slider.setAttribute("aria-valuetext", year);
     };
@@ -159,13 +179,15 @@ function Dial({ experience, roles }: { experience: ExperienceContent; roles: Rol
     let frame = 0;
     let sweeping = false;
     let sweepStart = 0;
+    let sweepFrom = first;
+    let sweepMs = SWEEP_MS;
     let touched = false;
 
     const tick = (time: number) => {
       frame = 0;
       if (sweeping) {
-        const progress = clamp((time - sweepStart) / SWEEP_MS);
-        cur = first + (NOW - first) * progress;
+        const progress = clamp((time - sweepStart) / sweepMs);
+        cur = sweepFrom + (target - sweepFrom) * progress;
         if (progress >= 1) sweeping = false;
       } else {
         cur += (target - cur) * 0.2;
@@ -188,12 +210,23 @@ function Dial({ experience, roles }: { experience: ExperienceContent; roles: Rol
       draw(cur);
       slider.value = String(cur);
     };
-    const sweep = () => {
-      if (reduce) return go(NOW, false);
+    /** Run the hand over the years of the open tab: to today, or to where its last role ended. */
+    const sweep = (ms: number) => {
+      const under = rings.filter((ring) => underTab(ring.role, tabRef.current));
+      const own = under.length ? under : rings;
+      const stop = Math.max(...own.map((ring) => ring.to));
+      if (reduce) return go(stop, false);
       sweeping = true;
-      target = NOW;
+      sweepFrom = tabRef.current === ALL ? first : Math.min(...own.map((ring) => ring.from));
+      target = stop;
+      sweepMs = ms;
       sweepStart = performance.now();
       run();
+    };
+    const replayAll = () => sweep(SWEEP_MS);
+    turnRef.current = () => {
+      touched = true;
+      sweep(TAB_SWEEP_MS);
     };
 
     // The time under the pointer: its angle around the middle of the dial.
@@ -266,7 +299,7 @@ function Dial({ experience, roles }: { experience: ExperienceContent; roles: Rol
     slider.value = String(cur);
 
     const stopWatching = whenReached(face, () => {
-      if (!touched) sweep();
+      if (!touched) sweep(SWEEP_MS);
     });
 
     face.addEventListener("pointerdown", onDown);
@@ -276,7 +309,7 @@ function Dial({ experience, roles }: { experience: ExperienceContent; roles: Rol
     face.addEventListener("pointerleave", hideTip);
     face.addEventListener("click", onClick);
     slider.addEventListener("input", onSlide);
-    replay.addEventListener("click", sweep);
+    replay.addEventListener("click", replayAll);
     root.addEventListener("mouseover", onOver);
     root.addEventListener("mouseleave", onLeave);
     return () => {
@@ -291,7 +324,7 @@ function Dial({ experience, roles }: { experience: ExperienceContent; roles: Rol
       face.removeEventListener("pointercancel", onUp);
       face.removeEventListener("click", onClick);
       slider.removeEventListener("input", onSlide);
-      replay.removeEventListener("click", sweep);
+      replay.removeEventListener("click", replayAll);
       root.removeEventListener("mouseover", onOver);
       root.removeEventListener("mouseleave", onLeave);
     };
@@ -305,8 +338,16 @@ function Dial({ experience, roles }: { experience: ExperienceContent; roles: Rol
           {experience.headline}
         </h2>
         {experience.lead && <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">{experience.lead}</p>}
+        <RoleTabs
+          tabs={tabs}
+          tab={tab}
+          onPick={(next) => {
+            pickTab(next);
+            setAll(false);
+          }}
+        />
 
-        <div className="mt-12 grid gap-x-16 gap-y-12 md:mt-16 lg:grid-cols-12">
+        <div className="mt-10 grid gap-x-16 gap-y-12 md:mt-12 lg:grid-cols-12">
           <div className="self-start lg:col-span-6 lg:[@media(min-height:780px)]:sticky lg:[@media(min-height:780px)]:top-24">
             {/* The picture of the list beside it. The slider below is the control a keyboard or a screen reader uses. */}
             <div data-dial-wrap className="relative mx-auto max-w-[30rem]">
@@ -336,7 +377,11 @@ function Dial({ experience, roles }: { experience: ExperienceContent; roles: Rol
               })}
 
               {rings.map((ring, index) => (
-                <g key={ring.role.id} className={styles[ring.role.track]}>
+                <g
+                  key={ring.role.id}
+                  data-off={underTab(ring.role, tab) ? undefined : ""}
+                  className={`${styles.ring} ${styles[ring.role.track]}`}
+                >
                   <path data-key={index} className={styles.base} d={arc(ring.from, ring.live, ring.radius)} />
                   {ring.live < ring.to && (
                     <path
@@ -402,9 +447,9 @@ function Dial({ experience, roles }: { experience: ExperienceContent; roles: Rol
                     0
                   </span>
                   <span className="text-sm leading-snug text-muted">
-                    roles at once in <span data-count-year>{today.getFullYear()}</span>:
+                    <span data-count-word />
                     <br />
-                    <span data-count-work>0</span> work + <span data-count-volunteer>0</span> volunteer
+                    <span data-count-of />
                   </span>
                 </p>
                 <button
@@ -436,7 +481,7 @@ function Dial({ experience, roles }: { experience: ExperienceContent; roles: Rol
 
               <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 font-mono text-xs uppercase tracking-[0.12em] text-muted">
                 {tracks
-                  .filter((track) => roles.some((role) => role.track === track.id))
+                  .filter((track) => shown.some((role) => role.track === track.id))
                   .map((track) => (
                     <li key={track.id} className={`flex items-center gap-2 ${styles[track.id]}`}>
                       <span className={styles.swatch} />
@@ -451,7 +496,7 @@ function Dial({ experience, roles }: { experience: ExperienceContent; roles: Rol
           <ol className="border-b border-line">
             {rings.map((ring, index) => {
               const { role } = ring;
-              if (!whole && !shownFirst.has(role.id)) return null;
+              if (!underTab(role, tab) || (!whole && !shownFirst.has(role.id))) return null;
               return (
                 <li
                   key={role.id}
@@ -529,7 +574,7 @@ function Dial({ experience, roles }: { experience: ExperienceContent; roles: Rol
                 onClick={() => setAll(true)}
                 className="btn btn-line inline-flex items-center gap-2 rounded-full px-6 py-3 font-semibold outline-offset-4 focus-visible:outline-2 focus-visible:outline-accent"
               >
-                See all {rings.length} roles
+                See all {shown.length} roles
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-4" aria-hidden>
                   <path d="M12 5v14M5 12h14" strokeLinecap="round" />
                 </svg>

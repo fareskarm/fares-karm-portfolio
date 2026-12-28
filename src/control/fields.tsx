@@ -5,13 +5,12 @@ import { useEffect, useId, useState, type FormEvent, type ReactNode } from "reac
 import { GripVertical, Plus, Trash2, X } from "lucide-react";
 import type { LinkItem } from "@/content/parts";
 import PictureTools from "./PictureTools";
+import { moved, newId } from "./listTools";
 import { s } from "./strings";
 import { Field, IconButton } from "./ui";
 import { useSortable } from "./useSortable";
 
 const t = s.fields;
-
-const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 // Keys for the lines of a TextList. They only have to differ from one another on this page.
 let lines = 0;
@@ -179,12 +178,6 @@ export function PictureField({
     </div>
   );
 }
-
-const moved = <T,>(list: T[], from: number, to: number) => {
-  const next = [...list];
-  next.splice(to, 0, next.splice(from, 1)[0]);
-  return next;
-};
 
 /**
  * A list of short lines (chips, facts, steps) or of paragraphs: type each, drag to

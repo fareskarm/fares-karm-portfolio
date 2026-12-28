@@ -77,6 +77,18 @@ export default function App() {
       </>
     );
 
+  // The film alone, for its studio, under the header it plays behind.
+  if (only === "hero")
+    return (
+      <>
+        <SiteHeader look={null} />
+        <main>
+          <ZoomHero />
+        </main>
+        <Pointer />
+      </>
+    );
+
   // The footer alone, for the same box: under the end of the Contact section it follows on
   // the page, both held to the foot of the screen so the footer is in view without a scroll.
   if (only === "footer")

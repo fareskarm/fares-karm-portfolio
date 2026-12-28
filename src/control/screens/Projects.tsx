@@ -4,7 +4,9 @@ import type { Project } from "@/content/projects";
 import { FIRST_PROJECTS, projectsShownFirst } from "@/lib/firstShown";
 import { useDraft } from "../draftContext";
 import { slug } from "../links";
+import { inserted, moved } from "../listTools";
 import { s } from "../strings";
+import TabsPanel from "../TabsPanel";
 import { IconButton, Kicker } from "../ui";
 import { useSortable } from "../useSortable";
 import ProjectEditor from "./ProjectEditor";
@@ -29,7 +31,9 @@ const blank = (categories: string[]): Project => ({
 export default function Projects() {
   const { content, change } = useDraft();
   const { projects, categories } = content.work;
-  const [tab, setTab] = useState(ALL);
+  const [picked, setTab] = useState(ALL);
+  // A tab that was just renamed or deleted is not there any more: back to All.
+  const tab = categories.includes(picked) ? picked : ALL;
   const [query, setQuery] = useState("");
   // The project open in the editor: one of the list, or a new one.
   const [editing, setEditing] = useState<{ project: Project; isNew: boolean } | null>(null);
@@ -58,6 +62,42 @@ export default function Projects() {
 
   const setProjects = (edit: (list: Project[]) => Project[]) =>
     change((now) => ({ ...now, work: { ...now.work, projects: edit(now.work.projects) } }));
+
+  // A tab is known by its name, so its name in the projects changes with it.
+  type Work = typeof content.work;
+  const setWork = (edit: (work: Work) => Work) => change((now) => ({ ...now, work: edit(now.work) }));
+  const renameTab = (name: string, next: string) => {
+    setWork((work) => ({
+      categories: work.categories.map((other) => (other === name ? next : other)),
+      projects: work.projects.map((project) =>
+        project.categories.includes(name)
+          ? { ...project, categories: project.categories.map((other) => (other === name ? next : other)) }
+          : project,
+      ),
+    }));
+    if (picked === name) setTab(next);
+  };
+  const removeTab = (name: string) => {
+    const at = categories.indexOf(name);
+    const held = new Map(projects.map((project) => [project.id, project.categories.indexOf(name)]));
+    setWork((work) => ({
+      categories: work.categories.filter((other) => other !== name),
+      projects: work.projects.map((project) =>
+        project.categories.includes(name)
+          ? { ...project, categories: project.categories.filter((other) => other !== name) }
+          : project,
+      ),
+    }));
+    // Undone, the tab comes back to its place with the projects it held.
+    return () =>
+      setWork((work) => ({
+        categories: inserted(work.categories, at, name),
+        projects: work.projects.map((project) => {
+          const place = held.get(project.id) ?? -1;
+          return place < 0 ? project : { ...project, categories: inserted(project.categories, place, name) };
+        }),
+      }));
+  };
 
   const patch = (id: string, fields: Partial<Project>) =>
     setProjects((list) => list.map((project) => (project.id === id ? { ...project, ...fields } : project)));
@@ -130,7 +170,21 @@ export default function Projects() {
         </button>
       </div>
 
-      <div className="mt-8 rounded-2xl border border-line bg-surface/50 p-4 sm:p-5">
+      <TabsPanel
+        tabs={categories.map((name) => ({
+          id: name,
+          label: name,
+          count: projects.filter((project) => project.categories.includes(name)).length,
+        }))}
+        noun={t.noun}
+        about={t.tabsAbout}
+        onAdd={(name) => setWork((work) => ({ ...work, categories: [...work.categories, name] }))}
+        onRename={renameTab}
+        onMove={(name, to) => setWork((work) => ({ ...work, categories: moved(work.categories, work.categories.indexOf(name), to) }))}
+        onRemove={removeTab}
+      />
+
+      <div className="mt-4 rounded-2xl border border-line bg-surface/50 p-4 sm:p-5">
         <p className="flex items-center gap-2 text-sm font-semibold">
           <Star className="size-4 fill-[var(--brand-yellow)] text-[var(--brand-yellow)]" aria-hidden />
           {t.ruleTitle}

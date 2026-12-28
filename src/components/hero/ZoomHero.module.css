@@ -133,6 +133,10 @@
   text-align: center;
   background: linear-gradient(135deg, #5bb9c4 0%, #3f8fb8 45%, #2a62a6 100%);
 }
+.end[data-look="night"],
+.end[data-look="photo"] {
+  background: linear-gradient(135deg, #1b3358 0%, #0f1d35 50%, #05080f 100%);
+}
 /* The scene is wider than a portrait screen, so the card shrinks to stay inside it. */
 .endInner {
   font-size: calc(var(--fit, 1) * 1em);
@@ -185,6 +189,13 @@
     linear-gradient(to top, rgba(5, 8, 15, 0.82) 0%, rgba(5, 8, 15, 0.45) 28%, rgba(5, 8, 15, 0) 58%),
     linear-gradient(to right, rgba(5, 8, 15, 0.35) 0%, rgba(5, 8, 15, 0) 55%);
 }
+/* The words in the middle of the picture want the dark in the middle too. */
+.shade[data-place="centre"] {
+  background: radial-gradient(ellipse 75% 60% at 50% 50%, rgba(5, 8, 15, 0.68) 0%, rgba(5, 8, 15, 0.32) 60%, rgba(5, 8, 15, 0) 100%);
+}
+.shade[data-place="side"] {
+  background: linear-gradient(to right, rgba(5, 8, 15, 0.82) 0%, rgba(5, 8, 15, 0.42) 38%, rgba(5, 8, 15, 0) 70%);
+}
 .captions {
   left: clamp(20px, 5vw, 72px);
   right: 80px;
@@ -200,6 +211,78 @@
 .cap:first-child {
   opacity: 1;
 }
+/* Down the side, half way up; or in the middle of the picture. Each caption is moved from
+   its own middle, so its height does not matter. The script writes `transform`, so the place
+   is set with `translate`. */
+.captions[data-place="side"] {
+  bottom: calc((100vh - var(--cut)) / 2 + var(--cut));
+}
+.captions[data-place="side"] .cap {
+  translate: 0 50%;
+}
+.captions[data-place="centre"] {
+  left: clamp(20px, 5vw, 72px);
+  right: clamp(20px, 5vw, 72px);
+  bottom: calc((100vh - var(--cut)) / 2 + var(--cut));
+}
+.captions[data-place="centre"] .cap {
+  left: 0;
+  right: 0;
+  max-width: 1100px;
+  margin-inline: auto;
+  text-align: center;
+  translate: 0 50%;
+}
+.captions[data-place="centre"] .cap p {
+  margin-inline: auto;
+}
+
+/* The ways a chapter's words come in. --o is how far along the caption is, from 0 to 1, and
+   goes back the same way. Each piece takes its turn: --i of --n. */
+.captions:not([data-way="rise"]) .cap > :not(h2) {
+  opacity: var(--o, 0);
+}
+.word {
+  display: inline-block;
+  white-space: nowrap;
+}
+.piece {
+  --q: clamp(0, calc(var(--o, 0) * 1.8 - (var(--i) / var(--n)) * 0.8), 1);
+  display: inline-block;
+}
+.piece > span {
+  display: inline-block;
+}
+.captions[data-way="mask"] .piece {
+  overflow: hidden;
+  /* Room for the tails of the letters, taken back so the line stays where it was. */
+  padding-block: 0.06em 0.16em;
+  margin-block: -0.06em -0.16em;
+}
+.captions[data-way="mask"] .piece > span {
+  transform: translateY(calc((1 - var(--q)) * 125%)) rotate(calc((1 - var(--q)) * 6deg));
+  transform-origin: 0 100%;
+}
+.captions[data-way="letters"] .piece > span {
+  opacity: var(--q);
+  transform: translateY(calc((1 - var(--q)) * 0.7em)) rotate(calc((1 - var(--q)) * 14deg));
+}
+.captions[data-way="type"] .piece > span {
+  opacity: clamp(0, calc((var(--q) - 0.5) * 1000), 1);
+}
+.captions[data-way="blur"] .piece > span {
+  opacity: var(--q);
+  filter: blur(calc((1 - var(--q)) * 0.22em));
+  transform: scale(calc(1.12 - 0.12 * var(--q)));
+}
+.captions[data-way="slam"] .piece > span {
+  opacity: var(--q);
+  transform: scale(calc(1 + (1 - var(--q)) * 1.6));
+}
+.captions[data-way="wide"] .piece > span {
+  opacity: var(--o, 0);
+  transform: translateX(calc((var(--i) - (var(--n) - 1) / 2) * (1 - var(--o, 0)) * 0.32em));
+}
 .kicker {
   margin-bottom: 14px;
   font-family: var(--mono-font), ui-monospace, monospace;
@@ -207,6 +290,7 @@
   font-weight: 600;
   line-height: 1;
   letter-spacing: 0.2em;
+  text-transform: uppercase;
   color: var(--brand-teal);
 }
 .cap h1,
@@ -367,6 +451,7 @@
   font-weight: 600;
   line-height: 1;
   letter-spacing: 0.22em;
+  text-transform: uppercase;
   white-space: nowrap;
   color: rgba(243, 246, 248, 0.6);
 }

@@ -14,6 +14,9 @@ export const isWebLink = (value: string) => {
   return !!url && (url.protocol === "https:" || url.protocol === "http:") && url.hostname.includes(".");
 };
 
+/** Where a project opens: a web address, or a page of the site itself ("/control?demo"). */
+export const isPageAddress = (value: string) => isWebLink(value) || /^\/[^/\s]\S*$/.test(value.trim());
+
 /** A picture: a web address, or a file of the site itself ("/work/name.webp"). */
 export const isPictureAddress = (value: string) => isWebLink(value) || /^\/[^/\s]\S*$/.test(value.trim());
 

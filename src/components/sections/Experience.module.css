@@ -40,6 +40,17 @@
   stroke: transparent;
   pointer-events: stroke;
 }
+/* The rings of the roles outside the open tab: still there, far back, and out of the
+   pointer's way. */
+.ring {
+  transition: opacity 0.4s;
+}
+.ring[data-off] {
+  opacity: 0.12;
+}
+.ring[data-off] * {
+  pointer-events: none;
+}
 /* The part of a role that is on hold. */
 .hold {
   opacity: 0.55;
