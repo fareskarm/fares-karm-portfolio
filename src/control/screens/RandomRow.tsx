@@ -23,6 +23,7 @@ const LABELS: Record<RandomKey, Record<string, string>> = {
   comingSoon: s.settings.soon.names,
   signIn: s.login.layouts,
   consent: s.tracking.consent.looks,
+  friend: s.effects.friend.names,
 };
 
 /**

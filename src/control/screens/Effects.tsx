@@ -10,6 +10,7 @@ import { useDraft } from "../draftContext";
 import { Line, Text } from "../fields";
 import { SOUND_ACCEPT, uploadSound } from "../media";
 import { s } from "../strings";
+import FriendPicker from "./effects/FriendPicker";
 import NotFoundPicker from "./effects/NotFoundPicker";
 import OfflinePicker from "./effects/OfflinePicker";
 import PreloaderPicker from "./effects/PreloaderPicker";
@@ -145,6 +146,15 @@ export default function Effects() {
             onChange={pick("backdrop")}
           />
           <RandomRow name="backdrop" />
+        </Panel>
+
+        <Panel title={t.groups.friend}>
+          <FriendPicker
+            value={content.page.friend}
+            headline={content.hero.end.headline}
+            onChange={(friend) => change((now) => ({ ...now, page: { ...now.page, friend } }))}
+          />
+          {content.page.friend.on && <RandomRow name="friend" hint={t.friend.random} />}
         </Panel>
 
         <Panel title={t.groups.open}>

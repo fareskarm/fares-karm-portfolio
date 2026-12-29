@@ -13,6 +13,7 @@ import { applyLook, applyTheme } from "@/content/theme";
 import { BLUE_CARD } from "@/lib/blueCard";
 import { useFitScreen } from "@/lib/fitScreen";
 import type { Backend, Session } from "./data/backend";
+import PasswordInput from "./PasswordInput";
 import { readable } from "./readable";
 import SiteFeel from "./SiteFeel";
 import { s } from "./strings";
@@ -274,9 +275,8 @@ export default function Login({ backend, onEnter, sample = false }: { backend: B
         </Field>
         <Field label={t.password} error={error}>
           {({ id, describedBy, invalid }) => (
-            <input
+            <PasswordInput
               id={id}
-              type="password"
               name="password"
               autoComplete="current-password"
               value={password}
@@ -286,7 +286,6 @@ export default function Login({ backend, onEnter, sample = false }: { backend: B
               }}
               aria-invalid={invalid}
               aria-describedby={describedBy}
-              className="control-input"
             />
           )}
         </Field>

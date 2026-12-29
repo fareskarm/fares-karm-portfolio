@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import PasswordInput from "./PasswordInput";
 import { s } from "./strings";
 import { Field } from "./ui";
 
@@ -53,9 +54,8 @@ export default function NewPassword({
         <div className="mt-8 space-y-5">
           <Field label={t.first} hint={t.firstHint} error={tried ? short || problem : undefined}>
             {({ id, describedBy, invalid }) => (
-              <input
+              <PasswordInput
                 id={id}
-                type="password"
                 name="new-password"
                 autoComplete="new-password"
                 value={first}
@@ -65,22 +65,19 @@ export default function NewPassword({
                 }}
                 aria-invalid={invalid}
                 aria-describedby={describedBy}
-                className="control-input"
               />
             )}
           </Field>
           <Field label={t.again} error={tried ? differ : undefined}>
             {({ id, describedBy, invalid }) => (
-              <input
+              <PasswordInput
                 id={id}
-                type="password"
                 name="new-password-again"
                 autoComplete="new-password"
                 value={again}
                 onChange={(event) => setAgain(event.target.value)}
                 aria-invalid={invalid}
                 aria-describedby={describedBy}
-                className="control-input"
               />
             )}
           </Field>

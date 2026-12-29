@@ -11,6 +11,7 @@
 // shows the design picked beside it. src/preloader/engine.js draws the preloader the same
 // way, with the same two keys, before any of this code has come.
 
+import { FRIENDS } from "./friends";
 import { NOT_FOUND } from "./notFound";
 import { MENUS } from "./page";
 import { PRELOADERS } from "./preloader";
@@ -37,7 +38,11 @@ export const DRAWN: Record<RandomKey, readonly string[]> = {
   comingSoon: COMING_SOON,
   signIn: SIGN_IN_LAYOUTS,
   consent: CONSENT_LOOKS,
+  friend: FRIENDS,
 };
+
+/** Kept for the visitor from one visit to the next: a character they have met is the one they meet again. */
+const LASTS: readonly RandomKey[] = ["friend"];
 
 /** Left out of a draw when it is first switched on: the ones that are "nothing". */
 export const REST: Partial<Record<RandomKey, string[]>> = {
@@ -88,6 +93,7 @@ export function drawn(key: RandomKey, out: readonly string[]): string | null {
   if (pool.includes(picks[key])) return picks[key];
 
   const last = read(lasting, LAST);
+  if (!preview && LASTS.includes(key) && pool.includes(last[key])) return last[key];
   const from = pool.length > 1 ? pool.filter((id) => id !== last[key]) : pool;
   const pick = from[Math.floor(Math.random() * from.length)];
   loaded[key] = pick;
@@ -120,6 +126,7 @@ export function settle(content: SiteContent): SiteContent {
         cards: pick("cards", page.effects.cards),
         corners: pick("corners", page.effects.corners),
       },
+      friend: { ...page.friend, who: pick("friend", page.friend.who) },
       preloader: { ...page.preloader, design: pick("preloader", page.preloader.design) },
       notFound: { ...page.notFound, design: pick("notFound", page.notFound.design) },
     },

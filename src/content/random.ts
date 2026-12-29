@@ -20,6 +20,7 @@ export const RANDOM_KEYS = [
   "comingSoon",
   "signIn",
   "consent",
+  "friend",
 ] as const;
 export type RandomKey = (typeof RANDOM_KEYS)[number];
 

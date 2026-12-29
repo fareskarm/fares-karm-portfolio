@@ -2,6 +2,7 @@
 // header and footer, music, effects and the look. The dashboard's "Site" screens edit this;
 // the values below are what the site is built with.
 
+import { builtInFriend, completeFriend, type FriendSettings } from "./friends";
 import { isLines } from "./lines";
 import { firstLook, FOOTER_LOOKS, HEADER_LOOKS, lookOf, oneOf, type FooterLook, type HeaderLook } from "./looks";
 import { builtInNotFound, completeNotFound, type NotFound } from "./notFound";
@@ -181,6 +182,8 @@ export interface PageSettings {
   };
   music: Music;
   effects: Effects;
+  /** The character that keeps the visitor company (content/friends.ts). */
+  friend: FriendSettings;
   /** What covers the page while it loads (content/preloader.ts). */
   preloader: Preloader;
   /** The page at an address the site does not have (content/notFound.ts). */
@@ -207,6 +210,7 @@ export const builtInPage: PageSettings = {
   footer: { motto: "Be Different.", look: FOOTER_LOOKS[0], demo: { text: "This site has a dashboard.", link: "Try it" } },
   music: { ...builtInMusic, startsOn: true },
   effects: builtInEffects,
+  friend: builtInFriend,
   preloader: builtInPreloader,
   notFound: builtInNotFound,
   offline: builtInOffline,
@@ -263,6 +267,7 @@ export function completePage(saved: unknown): PageSettings {
     footer: { ...base.footer, ...copy.footer, look: oneOf(FOOTER_LOOKS, copy.footer?.look), demo: { ...base.footer.demo, ...copy.footer?.demo } },
     music: { ...base.music, ...copy.music },
     effects: { ...base.effects, ...copy.effects },
+    friend: completeFriend(copy.friend),
     preloader: completePreloader(copy.preloader),
     notFound: completeNotFound(copy.notFound),
     offline: completeOffline(copy.offline),

@@ -7,6 +7,7 @@ import SiteHeader from "@/components/SiteHeader";
 import Backdrop from "@/components/backdrop/Backdrop";
 import Falling from "@/components/backdrop/Falling";
 import SkinSpot from "@/components/backdrop/SkinSpot";
+import Friend from "@/components/friends/Friend";
 import ZoomHero from "@/components/hero/ZoomHero";
 import CustomSection from "@/components/sections/CustomSection";
 import Slot from "@/components/sections/Slot";
@@ -134,11 +135,12 @@ export default function App() {
         })}
       </main>
       <SiteFooter />
-      {page.effects.toTop && <BackToTop />}
+      {page.effects.toTop && <BackToTop left={page.friend.on && !isFramed()} />}
       <Pointer />
       <Backdrop kind={page.effects.backdrop} skin={page.skin} />
       <Falling effects={page.effects} />
       {backdropOf(page.effects.backdrop, page.skin).spot && <SkinSpot skin={page.skin} />}
+      {page.friend.on && !isFramed() && <Friend settings={page.friend} />}
       <ConsentNotice />
       {page.effects.load === "build" && <LoadBuild names={page.effects.loadNames} />}
       {isPreview() && !isFramed() && <PreviewTag />}

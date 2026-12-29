@@ -251,7 +251,8 @@ export default function ZoomHero() {
           data-look={settings.end}
           style={{ zIndex: COUNT, visibility: "hidden" }}
         >
-          <div className={styles.endInner}>
+          {/* data-friend-card: what the character comes in on (components/friends). */}
+          <div className={styles.endInner} data-friend-card>
             {shows("logo") && (
               <div {...dress("logo", styles.logo)}>
                 <EndLogo />
